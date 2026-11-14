@@ -1,0 +1,135 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../../core/utils/app_logger.dart';
+import '../../../core/utils/app_messenger.dart';
+import '../models/app_user.dart';
+import '../repositories/auth_repository.dart';
+import '../utils/auth_error_messages.dart';
+
+class AuthProvider extends ChangeNotifier {
+  AuthProvider(this._repository) {
+    _user = _repository.currentUser;
+    appLogger.logBlue('AuthProvider: start, user = ${_user?.email ?? 'none'}');
+    if (_user != null) _ensureSelfPerson(_user!.id);
+    _subscription = _repository.userChanges.listen(_onUserChanged);
+  }
+
+  final AuthRepository _repository;
+  late final StreamSubscription<AppUser?> _subscription;
+
+  AppUser? _user;
+  bool _isLoading = false;
+  bool _isResettingPassword = false;
+  bool _resetCodeVerified = false;
+  String? _selfEnsuredForUserId;
+
+  AppUser? get user => _user;
+  bool get isSignedIn => _user != null;
+  bool get isLoading => _isLoading;
+  bool get isResettingPassword => _isResettingPassword;
+
+  void _onUserChanged(AppUser? user) {
+    _user = user;
+    notifyListeners();
+    if (user == null) {
+      _selfEnsuredForUserId = null;
+    } else {
+      _ensureSelfPerson(user.id);
+    }
+  }
+
+  /// Runs once per signed-in user; if it fails it is retried on the next event.
+  Future<void> _ensureSelfPerson(String userId) async {
+    if (_selfEnsuredForUserId == userId) return;
+    _selfEnsuredForUserId = userId;
+    try {
+      await _repository.ensureSelfPerson();
+    } catch (e) {
+      _selfEnsuredForUserId = null;
+      appLogger.logRed('AuthProvider: ensureSelfPerson failed: $e');
+      AppMessenger.showError(authErrorMessage(e));
+    }
+  }
+
+  /// Wraps an action with loading state, logging and a friendly error Snackbar.
+  Future<bool> _run(String label, Future<void> Function() action) async {
+    _isLoading = true;
+    notifyListeners();
+    appLogger.logBlue('AuthProvider: $label started');
+    try {
+      await action();
+      appLogger.logGreen('AuthProvider: $label succeeded');
+      return true;
+    } catch (e) {
+      appLogger.logRed('AuthProvider: $label failed: ${e.runtimeType}: $e');
+      AppMessenger.showError(authErrorMessage(e));
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> signUp({
+    required String name,
+    required String email,
+    required String password,
+  }) => _run(
+    'sign up',
+    () => _repository.signUp(name: name, email: email, password: password),
+  );
+
+  Future<bool> signIn({required String email, required String password}) =>
+      _run(
+        'sign in',
+        () => _repository.signIn(email: email, password: password),
+      );
+
+  Future<bool> signOut() => _run('sign out', _repository.signOut);
+
+  Future<bool> sendResetCode(String email) {
+    _resetCodeVerified = false;
+    return _run('send reset code', () => _repository.sendResetCode(email));
+  }
+
+  /// Verifies the code (once) and saves the new password.
+  Future<bool> resetPassword({
+    required String email,
+    required String code,
+    required String newPassword,
+  }) async {
+    // Set before verifying: the code signs the user in, and the router must
+    // not jump to Home before the new password is saved.
+    _isResettingPassword = true;
+    final ok = await _run('reset password', () async {
+      if (!_resetCodeVerified) {
+        await _repository.verifyResetCode(email: email, code: code);
+        _resetCodeVerified = true;
+      }
+      await _repository.updatePassword(newPassword);
+    });
+    if (ok || !_resetCodeVerified) {
+      _resetCodeVerified = false;
+      _isResettingPassword = false;
+      notifyListeners();
+    }
+    return ok;
+  }
+
+  /// Called when the reset screen closes.
+  void endPasswordReset() {
+    if (!_isResettingPassword && !_resetCodeVerified) return;
+    _isResettingPassword = false;
+    _resetCodeVerified = false;
+    // Dispose runs mid-frame, so notify after it.
+    scheduleMicrotask(notifyListeners);
+  }
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
+  }
+}

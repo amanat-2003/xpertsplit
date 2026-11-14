@@ -181,7 +181,7 @@ final screen = await supabase
 - **Paid side:** the common case is one payer with `paid_amount = total`, others 0. Support several payers (paid amounts must sum to the total).
 - **Other split types worth adding:** exact amounts, percentages, shares. All just produce `owed_amount` values per person.
 - **Validate on the client too** (sums match) for a friendly error, but the database is the final guard.
-- **Auth is required** for any insert (`auth.uid()` defaults and RLS). For early testing, enable anonymous sign-ins and call `supabase.auth.signInAnonymously()`, then switch to email or Google login later.
+- **Auth is required** for any insert (`auth.uid()` defaults and RLS). Login is email + password only (no anonymous, phone or social login). Email confirmation is off in v1. The user's name is asked at sign-up, saved in auth metadata (`name`) and copied into the `is_self` people row by `ensureSelfPerson()`. Forgot password uses a 6-digit email code (no deep link). See `docs/IMPLEMENTATION_PLAN.md` and `docs/SETUP_STEPS.md`.
 - **Show amounts in rupees** (divide by 100), never store them that way.
 - Views and tables return UUIDs. Keep a local list of people (id to name) in app state or use `pair_balances_named`.
 - On the Supabase free tier, a project pauses after about a week of inactivity (can be resumed).
@@ -207,4 +207,4 @@ final screen = await supabase
 
 ## 10. Suggested first prompt for the agent
 
-> Read PROJECT_CONTEXT.md and supabase_setup.sql. Set up a Flutter project with `supabase_flutter` and Provider, with a clean folder structure (data / domain / presentation). First build: Supabase initialisation, anonymous sign-in, the `Person` model and repository, and a people screen where I can add and list friends. Do not change the database schema without asking me first.
+> Read PROJECT_CONTEXT.md and supabase_setup.sql. Set up a Flutter project with `supabase_flutter` and Provider, with a feature-first folder structure (see `.agents/AI_GUIDELINES.md`). First build: Supabase initialisation, email + password auth (see `docs/IMPLEMENTATION_PLAN.md`), the `Person` model and repository, and a people screen where I can add and list friends. Do not change the database schema without asking me first.

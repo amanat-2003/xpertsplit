@@ -1,17 +1,30 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-void main() {
-  runApp(const XpertSplitApp());
-}
+import 'app.dart';
+import 'core/config/env.dart';
+import 'core/utils/app_logger.dart';
 
-class XpertSplitApp extends StatelessWidget {
-  const XpertSplitApp({super.key});
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
 
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      title: 'XpertSplit',
-      home: Scaffold(),
+  if (!Env.isConfigured) {
+    appLogger.logRed(
+      'Supabase keys missing. Run with --dart-define-from-file=env.json '
+      '(see docs/SETUP_STEPS.md).',
     );
+    throw StateError('SUPABASE_URL / SUPABASE_ANON_KEY not set');
   }
+
+  appLogger.logBlue('Main: initialising Supabase');
+  await Supabase.initialize(
+    url: Env.supabaseUrl,
+    publishableKey: Env.supabaseAnonKey,
+  );
+  appLogger.logGreen(
+    'Main: Supabase ready, existing session = '
+    '${Supabase.instance.client.auth.currentSession != null}',
+  );
+
+  runApp(const XpertSplitApp());
 }

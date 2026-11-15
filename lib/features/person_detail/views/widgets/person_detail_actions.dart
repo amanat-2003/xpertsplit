@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
-/// Settle up (placeholder until that screen is designed) and Remind. Hidden
+/// Settle up and Remind. Hidden
 /// entirely when nothing is owed either way -- there's nothing to settle or
 /// remind anyone about.
 class PersonDetailActions extends StatelessWidget {

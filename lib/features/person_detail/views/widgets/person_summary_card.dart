@@ -26,9 +26,9 @@ class PersonSummaryCard extends StatelessWidget {
     final colors = theme.extension<AppColors>()!;
 
     final (String label, Color color, String amount) = net > 0
-        ? ('$friendName owes you', colors.owed, '+${Money.format(net)}')
+        ? ('$friendName owes you', colors.owed, Money.format(net))
         : net < 0
-        ? ('You owe $friendName', colors.owe, '−${Money.format(-net)}')
+        ? ('You owe $friendName', colors.owe, Money.format(-net))
         : (
             'All settled up with $friendName',
             scheme.onSurface,

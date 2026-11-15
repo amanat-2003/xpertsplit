@@ -19,7 +19,7 @@ class FriendBalanceRow extends StatelessWidget {
 
   final FriendBalance balance;
 
-  /// True: the friend owes you (green, +). False: you owe them (red, -).
+  /// True: the friend owes you (green). False: you owe them (red).
   final bool theyOweYou;
 
   final VoidCallback onTap;
@@ -32,7 +32,6 @@ class FriendBalanceRow extends StatelessWidget {
 
     final phrase = theyOweYou ? 'owes you' : 'you owe';
     final amount = Money.format(balance.amount);
-    final signed = theyOweYou ? '+$amount' : '−$amount';
 
     return Semantics(
       container: true,
@@ -80,7 +79,7 @@ class FriendBalanceRow extends StatelessWidget {
                     ),
                     const SizedBox(width: 12),
                     Text(
-                      signed,
+                      amount,
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: theyOweYou ? colors.owed : colors.owe,
                         fontFeatures: const [FontFeature.tabularFigures()],

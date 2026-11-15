@@ -6,11 +6,14 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/utils/app_logger.dart';
-import '../../../core/utils/app_messenger.dart';
+import '../../../core/router/app_router.dart';
+import '../../../core/widgets/confirm_delete_settlement.dart';
 import '../../../core/widgets/list_shimmer.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../people/models/person.dart';
 import '../../people/views/widgets/person_menu_button.dart';
+import '../../settle_up/models/settle_request.dart';
+import '../../settle_up/providers/settle_up_provider.dart';
 import '../models/history_entry.dart';
 import '../models/person_ref.dart';
 import '../providers/person_detail_provider.dart';
@@ -120,9 +123,45 @@ class _Loaded extends StatelessWidget {
   final PersonDetailProvider provider;
   final PersonRef friend;
 
-  void _settleUp() {
-    appLogger.logBlue('PersonDetail: Settle up tapped (${friend.name})');
-    AppMessenger.showInfo('Settle up is coming soon');
+  Future<void> _settleUp(BuildContext context) async {
+    appLogger.logBlue(
+      'PersonDetail: Settle up tapped (${friend.name}, net=${provider.net})',
+    );
+    final saved = await context.push<bool>(
+      AppRoutes.settle,
+      extra: SettleRequest(
+        friendId: friend.id,
+        friendName: friend.name,
+        selfId: provider.selfId,
+        net: provider.net,
+      ),
+    );
+    appLogger.logBlue('PersonDetail: back from Settle up (saved=$saved)');
+    // Reload so the balance and history reflect the new settlement.
+    if (saved == true) unawaited(provider.load());
+  }
+
+  Future<void> _deleteSettlement(
+    BuildContext context,
+    SettlementHistoryEntry entry,
+  ) async {
+    appLogger.logBlue(
+      'PersonDetail: delete settlement tapped (${entry.settlementId}, '
+      '${entry.amountPaise} paise)',
+    );
+    final confirmed = await confirmDeleteSettlement(
+      context,
+      amountPaise: entry.amountPaise,
+      otherName: friend.name,
+    );
+    if (!confirmed || !context.mounted) {
+      appLogger.logBlue('PersonDetail: delete settlement cancelled');
+      return;
+    }
+    final ok = await context.read<SettleUpProvider>().delete(
+      entry.settlementId,
+    );
+    if (ok) unawaited(provider.load());
   }
 
   void _remind() {
@@ -149,7 +188,7 @@ class _Loaded extends StatelessWidget {
           const SizedBox(height: 20),
           PersonDetailActions(
             net: net,
-            onSettleUp: _settleUp,
+            onSettleUp: () => _settleUp(context),
             onRemind: _remind,
           ),
         ],
@@ -168,6 +207,13 @@ class _Loaded extends StatelessWidget {
                     key: ValueKey(_keyFor(history[i])),
                     entry: history[i],
                     friendName: friend.name,
+                    onDeleteSettlement: switch (history[i]) {
+                      SettlementHistoryEntry s => () => _deleteSettlement(
+                        context,
+                        s,
+                      ),
+                      TransactionHistoryEntry() => null,
+                    },
                   ),
                 ],
               ],

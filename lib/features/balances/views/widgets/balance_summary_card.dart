@@ -19,9 +19,9 @@ class BalanceSummaryCard extends StatelessWidget {
     final net = summary.net;
 
     final (String label, Color color, String amount) = net > 0
-        ? ('You are owed overall', colors.owed, '+${Money.format(net)}')
+        ? ('You are owed overall', colors.owed, Money.format(net))
         : net < 0
-        ? ('You owe overall', colors.owe, '−${Money.format(-net)}')
+        ? ('You owe overall', colors.owe, Money.format(-net))
         : ("You're even overall", scheme.onSurface, Money.format(0));
 
     return Semantics(

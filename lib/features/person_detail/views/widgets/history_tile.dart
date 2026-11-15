@@ -9,10 +9,19 @@ import '../../models/history_entry.dart';
 /// One row: a shared expense or a settlement between you and this friend.
 /// Read-only -- Transaction detail doesn't exist yet, same as Activity.
 class HistoryTile extends StatelessWidget {
-  const HistoryTile({super.key, required this.entry, required this.friendName});
+  const HistoryTile({
+    super.key,
+    required this.entry,
+    required this.friendName,
+    this.onDeleteSettlement,
+  });
 
   final HistoryEntry entry;
   final String friendName;
+
+  /// Called when the user picks Delete on a settlement row. Expense rows are
+  /// read-only here, so they never use it.
+  final VoidCallback? onDeleteSettlement;
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +30,7 @@ class HistoryTile extends StatelessWidget {
       SettlementHistoryEntry e => _SettlementRow(
         entry: e,
         friendName: friendName,
+        onDelete: onDeleteSettlement,
       ),
     };
   }
@@ -109,10 +119,15 @@ class _TransactionRow extends StatelessWidget {
 /// A direct repayment. Neutral colour -- it resolves a debt, it isn't a new
 /// one -- and a distinct icon so it doesn't read as "just another expense".
 class _SettlementRow extends StatelessWidget {
-  const _SettlementRow({required this.entry, required this.friendName});
+  const _SettlementRow({
+    required this.entry,
+    required this.friendName,
+    required this.onDelete,
+  });
 
   final SettlementHistoryEntry entry;
   final String friendName;
+  final VoidCallback? onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -166,9 +181,28 @@ class _SettlementRow extends StatelessWidget {
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
+            if (onDelete != null)
+              PopupMenuButton<_SettlementMenuAction>(
+                tooltip: 'More options for this settlement',
+                icon: const Icon(LucideIcons.moreVertical, size: 20),
+                onSelected: (_) => onDelete!(),
+                itemBuilder: (context) => const [
+                  PopupMenuItem<_SettlementMenuAction>(
+                    value: _SettlementMenuAction.delete,
+                    child: ListTile(
+                      leading: Icon(LucideIcons.trash2, size: 18),
+                      title: Text('Delete'),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+                ],
+              ),
           ],
         ),
       ),
     );
   }
 }
+
+/// A real (non-null) value is required: PopupMenuButton ignores a null selection.
+enum _SettlementMenuAction { delete }

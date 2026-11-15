@@ -12,6 +12,8 @@ import '../../features/people/views/people_screen.dart';
 import '../../features/person_detail/models/person_ref.dart';
 import '../../features/person_detail/views/person_detail_screen.dart';
 import '../../features/settings/views/settings_screen.dart';
+import '../../features/settle_up/models/settle_request.dart';
+import '../../features/settle_up/views/settle_up_screen.dart';
 import '../utils/app_logger.dart';
 
 class AppRoutes {
@@ -25,6 +27,7 @@ class AppRoutes {
   static const String expense = '/expense';
   static const String settings = '/settings';
   static const String person = '/person';
+  static const String settle = '/settle';
 }
 
 /// Auth guard. Returns the path to redirect to, or null to stay.
@@ -83,6 +86,13 @@ GoRouter createRouter(AuthProvider auth) {
         path: AppRoutes.person,
         builder: (context, state) =>
             PersonDetailScreen(friend: state.extra! as PersonRef),
+      ),
+      // Full screen (no bottom nav). `extra` is always a SettleRequest, built
+      // by Person detail. Pops with true after a successful save.
+      GoRoute(
+        path: AppRoutes.settle,
+        builder: (context, state) =>
+            SettleUpScreen(request: state.extra! as SettleRequest),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>

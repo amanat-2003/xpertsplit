@@ -11,7 +11,7 @@ import '../utils/balances_error_messages.dart';
 enum BalancesStatus { idle, loading, loaded, error }
 
 /// Home's balances. Loads once per signed-in user, clears on sign-out, and
-/// reloads after an expense is saved or deleted.
+/// reloads after an expense or a settlement is saved or deleted.
 class BalancesProvider extends ChangeNotifier {
   BalancesProvider(this._repository);
 
@@ -19,6 +19,7 @@ class BalancesProvider extends ChangeNotifier {
 
   String? _userId;
   int _expensesRevision = 0;
+  int _settlementsRevision = 0;
   int _loadSeq = 0;
   BalancesStatus _status = BalancesStatus.idle;
   BalanceSummary _summary = BalanceSummary.empty;
@@ -54,6 +55,15 @@ class BalancesProvider extends ChangeNotifier {
     if (revision == _expensesRevision) return;
     _expensesRevision = revision;
     appLogger.logBlue('BalancesProvider: expenses changed, reloading');
+    scheduleMicrotask(load);
+  }
+
+  /// Same idea for settlements: a changed revision (saved or deleted)
+  /// triggers a reload.
+  void onSettlementsRevision(int revision) {
+    if (revision == _settlementsRevision) return;
+    _settlementsRevision = revision;
+    appLogger.logBlue('BalancesProvider: settlements changed, reloading');
     scheduleMicrotask(load);
   }
 

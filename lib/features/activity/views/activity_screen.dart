@@ -1,25 +1,32 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/utils/app_logger.dart';
+import '../../../core/widgets/confirm_delete_settlement.dart';
 import '../../../core/widgets/list_shimmer.dart';
-import '../../expenses/models/expense.dart';
 import '../../expenses/providers/expenses_provider.dart';
 import '../../expenses/utils/date_labels.dart';
 import '../../expenses/views/expense_form_screen.dart';
 import '../../people/providers/people_provider.dart';
+import '../../settle_up/models/settlement.dart';
+import '../../settle_up/providers/settle_up_provider.dart';
+import '../utils/activity_entries.dart';
 import 'widgets/expense_tile.dart';
+import 'widgets/settlement_tile.dart';
 
-/// Activity tab: every expense, newest first. Tap one to edit it.
+/// Activity tab: every expense and settlement, newest first. Tap an expense
+/// to edit it; settlements can be deleted from their `⋮` menu.
 class ActivityScreen extends StatelessWidget {
   const ActivityScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Consumer2<ExpensesProvider, PeopleProvider>(
-        builder: (context, expenses, people, _) {
+      body: Consumer3<ExpensesProvider, SettleUpProvider, PeopleProvider>(
+        builder: (context, expenses, settlements, people, _) {
           final me = people.people.where((p) => p.isSelf);
           final meId = me.isEmpty ? '' : me.first.id;
           String nameOf(String id) {
@@ -39,35 +46,33 @@ class ActivityScreen extends StatelessWidget {
                 style: Theme.of(context).textTheme.headlineMedium,
               ),
             ),
-            ...switch (expenses.status) {
-              ExpensesStatus.idle || ExpensesStatus.loading => [
-                const SliverToBoxAdapter(child: ListShimmer()),
-              ],
-              ExpensesStatus.error => [
+            ...switch ((expenses.status, settlements.status)) {
+              (ExpensesStatus.error, _) || (_, SettlementsStatus.error) => [
                 SliverFillRemaining(
                   hasScrollBody: false,
-                  child: _LoadError(onRetry: expenses.load),
+                  child: _LoadError(
+                    onRetry: () {
+                      unawaited(expenses.load());
+                      unawaited(settlements.load());
+                    },
+                  ),
                 ),
               ],
-              ExpensesStatus.loaded when expenses.expenses.isEmpty => [
-                const SliverFillRemaining(
-                  hasScrollBody: false,
-                  child: _EmptyPrompt(),
+              (ExpensesStatus.loaded, SettlementsStatus.loaded) =>
+                _loadedSlivers(
+                  context,
+                  mergeActivity(expenses.expenses, settlements.settlements),
+                  meId: meId,
+                  nameOf: nameOf,
                 ),
-              ],
-              ExpensesStatus.loaded => _monthSections(
-                context,
-                expenses.expenses,
-                meId: meId,
-                nameOf: nameOf,
-              ),
+              _ => [const SliverToBoxAdapter(child: ListShimmer())],
             },
           ];
 
           return RefreshIndicator(
             onRefresh: () {
               appLogger.logBlue('Activity: pull to refresh');
-              return expenses.load();
+              return Future.wait([expenses.load(), settlements.load()]);
             },
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -133,7 +138,7 @@ class _LoadError extends StatelessWidget {
             color: theme.colorScheme.outline,
           ),
           const SizedBox(height: 16),
-          Text("Couldn't load expenses", style: theme.textTheme.titleMedium),
+          Text("Couldn't load activity", style: theme.textTheme.titleMedium),
           const SizedBox(height: 16),
           SizedBox(
             width: 160,
@@ -145,15 +150,30 @@ class _LoadError extends StatelessWidget {
   }
 }
 
-/// One pinned month header plus a card of that month's expenses. The list is
-/// already newest first, so equal months are neighbours.
-List<Widget> _monthSections(
+/// The empty prompt, or the month sections when there is anything to show.
+List<Widget> _loadedSlivers(
   BuildContext context,
-  List<Expense> all, {
+  List<ActivityEntry> entries, {
   required String meId,
   required String Function(String) nameOf,
 }) {
-  final groups = <String, List<Expense>>{};
+  if (entries.isEmpty) {
+    return const [
+      SliverFillRemaining(hasScrollBody: false, child: _EmptyPrompt()),
+    ];
+  }
+  return _monthSections(context, entries, meId: meId, nameOf: nameOf);
+}
+
+/// One pinned month header plus a card of that month's entries. The list is
+/// already newest first, so equal months are neighbours.
+List<Widget> _monthSections(
+  BuildContext context,
+  List<ActivityEntry> all, {
+  required String meId,
+  required String Function(String) nameOf,
+}) {
+  final groups = <String, List<ActivityEntry>>{};
   for (final e in all) {
     groups.putIfAbsent(monthYearLabel(e.occurredAt), () => []).add(e);
   }
@@ -182,19 +202,32 @@ List<Widget> _monthSections(
                   children: [
                     for (var i = 0; i < groups[labels[g]]!.length; i++) ...[
                       if (i > 0) const Divider(indent: 76),
-                      ExpenseTile(
-                        key: ValueKey(groups[labels[g]]![i].id),
-                        expense: groups[labels[g]]![i],
-                        meId: meId,
-                        nameOf: nameOf,
-                        onTap: () {
-                          final expense = groups[labels[g]]![i];
-                          appLogger.logBlue(
-                            'Activity: tapped "${expense.reason}"',
-                          );
-                          openExpenseForm(context, expense: expense);
-                        },
-                      ),
+                      switch (groups[labels[g]]![i]) {
+                        ExpenseEntry(:final expense) => ExpenseTile(
+                          key: ValueKey('expense_${expense.id}'),
+                          expense: expense,
+                          meId: meId,
+                          nameOf: nameOf,
+                          onTap: () {
+                            appLogger.logBlue(
+                              'Activity: tapped "${expense.reason}"',
+                            );
+                            openExpenseForm(context, expense: expense);
+                          },
+                        ),
+                        SettlementEntry(:final settlement) => SettlementTile(
+                          key: ValueKey('settlement_${settlement.id}'),
+                          settlement: settlement,
+                          meId: meId,
+                          nameOf: nameOf,
+                          onDelete: () => _deleteSettlement(
+                            context,
+                            settlement,
+                            meId: meId,
+                            nameOf: nameOf,
+                          ),
+                        ),
+                      },
                     ],
                   ],
                 ),
@@ -204,6 +237,32 @@ List<Widget> _monthSections(
         ],
       ),
   ];
+}
+
+Future<void> _deleteSettlement(
+  BuildContext context,
+  Settlement settlement, {
+  required String meId,
+  required String Function(String) nameOf,
+}) async {
+  appLogger.logBlue(
+    'Activity: delete settlement tapped (${settlement.id}, '
+    '${settlement.amountPaise} paise)',
+  );
+  // The "other" person is whoever on the settlement is not you.
+  final otherId = settlement.fromPersonId == meId
+      ? settlement.toPersonId
+      : settlement.fromPersonId;
+  final confirmed = await confirmDeleteSettlement(
+    context,
+    amountPaise: settlement.amountPaise,
+    otherName: nameOf(otherId),
+  );
+  if (!confirmed || !context.mounted) {
+    appLogger.logBlue('Activity: delete settlement cancelled');
+    return;
+  }
+  await context.read<SettleUpProvider>().delete(settlement.id);
 }
 
 class _MonthHeaderDelegate extends SliverPersistentHeaderDelegate {

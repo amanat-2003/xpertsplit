@@ -31,11 +31,14 @@ class PersonDetailProvider extends ChangeNotifier {
   PersonDetailStatus _status = PersonDetailStatus.loading;
   // Positive: the friend owes you. Negative: you owe the friend. 0: settled.
   int _net = 0;
+  // The resolved "Me" people.id, needed by Settle up. Empty until loaded.
+  String _selfId = '';
   List<HistoryEntry> _history = const [];
   int _loadSeq = 0;
 
   PersonDetailStatus get status => _status;
   int get net => _net;
+  String get selfId => _selfId;
   List<HistoryEntry> get history => _history;
 
   Future<void> load() async {
@@ -51,6 +54,7 @@ class PersonDetailProvider extends ChangeNotifier {
     try {
       final result = await _repository.fetchFor(userId, friendId, friendName);
       if (seq != _loadSeq) return; // a newer load took over
+      _selfId = result.selfId;
       _net = _netFrom(result.summary, result.selfId);
       _history = result.history;
       _status = PersonDetailStatus.loaded;

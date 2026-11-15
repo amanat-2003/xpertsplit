@@ -15,6 +15,8 @@ import 'features/expenses/providers/expenses_provider.dart';
 import 'features/expenses/repositories/expenses_repository.dart';
 import 'features/people/providers/people_provider.dart';
 import 'features/people/repositories/people_repository.dart';
+import 'features/settle_up/providers/settle_up_provider.dart';
+import 'features/settle_up/repositories/settle_up_repository.dart';
 
 class XpertSplitApp extends StatefulWidget {
   const XpertSplitApp({super.key, required this.themeModeProvider});
@@ -58,16 +60,26 @@ class _XpertSplitAppState extends State<XpertSplitApp> {
           update: (_, auth, expenses) =>
               expenses!..onUserChanged(auth.user?.id),
         ),
-        // Home balances: loads on sign-in, reloads after an expense changes.
-        ChangeNotifierProxyProvider2<
+        // Settlements: saves/deletes them, feeds the Activity tab, and its
+        // revision tells Home to reload.
+        ChangeNotifierProxyProvider<AuthProvider, SettleUpProvider>(
+          create: (_) => SettleUpProvider(SettleUpRepository()),
+          update: (_, auth, settlements) =>
+              settlements!..onUserChanged(auth.user?.id),
+        ),
+        // Home balances: loads on sign-in, reloads after an expense or a
+        // settlement changes.
+        ChangeNotifierProxyProvider3<
           AuthProvider,
           ExpensesProvider,
+          SettleUpProvider,
           BalancesProvider
         >(
           create: (_) => BalancesProvider(BalancesRepository()),
-          update: (_, auth, expenses, balances) => balances!
+          update: (_, auth, expenses, settlements, balances) => balances!
             ..onUserChanged(auth.user?.id)
-            ..onExpensesRevision(expenses.revision),
+            ..onExpensesRevision(expenses.revision)
+            ..onSettlementsRevision(settlements.revision),
         ),
       ],
       // Only the MaterialApp rebuilds when the theme choice changes.

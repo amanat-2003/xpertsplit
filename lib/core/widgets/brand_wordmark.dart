@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
+import 'logo_mark.dart';
 
-/// Text logo: "XpertSplit" with a kesari dot. Swap this one widget when a real
-/// logo exists.
+/// Logo mark followed by the "XpertSplit" wordmark with a kesari dot.
 class BrandWordmark extends StatelessWidget {
   const BrandWordmark({super.key, this.color = Colors.white, this.size = 24});
 
@@ -20,17 +20,24 @@ class BrandWordmark extends StatelessWidget {
     return Semantics(
       label: 'XpertSplit',
       child: ExcludeSemantics(
-        child: Text.rich(
-          TextSpan(
-            text: 'XpertSplit',
-            style: style,
-            children: [
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            LogoMark(color: color, height: size * 1.1),
+            SizedBox(width: size * 0.4),
+            Text.rich(
               TextSpan(
-                text: '.',
-                style: style?.copyWith(color: AppPalette.kesari),
+                text: 'XpertSplit',
+                style: style,
+                children: [
+                  TextSpan(
+                    text: '.',
+                    style: style?.copyWith(color: AppPalette.kesari),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

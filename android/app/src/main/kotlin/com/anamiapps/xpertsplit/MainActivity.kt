@@ -1,4 +1,4 @@
-package com.example.xpertsplit
+package com.anamiapps.xpertsplit
 
 import io.flutter.embedding.android.FlutterActivity
 

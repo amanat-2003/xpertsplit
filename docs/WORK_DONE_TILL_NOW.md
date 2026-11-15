@@ -229,15 +229,50 @@ All tested and passed:
 
 `flutter analyze` is clean. `flutter test` passes all 28 existing tests. Device testing confirms all features working correctly in light and dark modes.
 
+## Feature 7: Settle up — built, manually tested, and committed
+
+The Settle up screen (full-screen route `/settle`) lets users record payments made outside the app (cash, UPI, etc.) to resolve debts. Opened from Person detail's Settle up button when a balance exists. Amount is pre-filled with the full net owed and capped at it (direction is fixed by the net's sign, so overpaying would invert it). Date defaults to today (no future dates allowed). Note is optional. Saves to `settlements` table.
+
+**Key decisions (from grilling session):**
+- **Entry point:** Person detail only. No Home entry point in v1 (no friend picker screen).
+- **Direction:** Fixed by the net's sign. No payer swap UI. If they owe you, they pay you. If you owe them, you pay them.
+- **Amount:** Hard cap at the net. Cap blocks user typos (overpaying would flip the direction illogically). Users delete and re-enter to fix mistakes.
+- **Delete only:** No edit. Deleting and re-entering is simpler than handling edit-mode and cap logic.
+- **Refresh:** Person detail reloads on screen pop. Home reloads via a new `SettleUpProvider.revision` counter (like the expenses pattern). No expense code touched.
+- **Shared widget:** `_AmountField` moved to `lib/core/widgets/amount_field.dart` (made public) because Settle up reuses it.
+
+**Activity integration (discovered during build):**
+Settlements now appear in the Activity tab, merged with expenses and sorted by date. Read via a new `SettleUpProvider` (loads on sign-in, like `ExpensesProvider`). Settlement rows are read-only except for a Delete menu (uses the same confirm dialog as Person detail).
+
+**Files added:** `lib/features/settle_up/{models/{settle_request,settlement}.dart, utils/{settle_math,settle_error_messages}.dart, repositories/settle_up_repository.dart, providers/settle_up_provider.dart, views/{settle_up_screen.dart, widgets/{settle_header,settle_info_banner,settle_bottom_bar}.dart}}`, `lib/core/widgets/{amount_field.dart, confirm_delete_settlement.dart}`, `lib/features/activity/{utils/activity_entries.dart, views/widgets/settlement_tile.dart}`, `test/settle_math_test.dart`.
+
+**Edited:** `lib/core/router/app_router.dart` (added `/settle` route), `lib/app.dart` (added SettleUpProvider, wired BalancesProvider to listen to settlements revision), `lib/features/balances/providers/balances_provider.dart` (added onSettlementsRevision hook), `lib/features/expenses/views/widgets/expense_form_body.dart` (removed _AmountField, import from core), `lib/features/person_detail/providers/person_detail_provider.dart` (exposed selfId), `lib/features/person_detail/views/person_detail_screen.dart` (Settle up button opens /settle, reloads on return, shares confirmDeleteSettlement), `lib/features/person_detail/views/widgets/{history_tile.dart (Delete menu on settlements), person_detail_actions.dart (updated doc)}`, `lib/features/activity/views/activity_screen.dart` (merged expenses + settlements, renders ExpenseTile or SettlementTile).
+
+**Bugs fixed during implementation:** PopupMenuButton value was null (Flutter ignores null selections; fixed with enum value). Sign display (`+₹` and `−₹`) was redundant (label already says direction); removed signs from Person detail summary card, Home balance card, and Home friend rows.
+
+**Tests:** 7 new unit tests in `settle_math_test.dart` for amount validation (cap, decimals, zero) and direction mapping. All 35 tests pass. Manual testing on real device confirmed: full and partial settlements work, delete removes row, Home and Person detail refresh, settlements appear in Activity, light/dark themes, keyboard behaviour.
+
+### Manual test results (real device, real Supabase project)
+
+All tested and passed:
+- Settle up screen opens from Person detail with friend's name, direction, and full net amount.
+- Amount validation: cap enforced, decimals limited to 2, error text shows only after user types.
+- Date picker blocks future dates, allows past.
+- Full settlement clears the balance; Settle up and Remind buttons disappear. History shows settlement row.
+- Partial settlement leaves remainder. Settle up and Remind still visible.
+- Settlement rows in Person detail have Delete menu with confirm dialog. Delete restores balance.
+- Settlement rows in Activity tab, merged with expenses, sorted by date. Delete works there too.
+- Home reloads after save and delete (no manual refresh needed).
+- Light and dark themes render correctly.
+
 ## Next step
 
-Build the Settle up screen (insert into `settlements`, with partial payments). Person detail's Settle up button is already in place with a "Coming soon" placeholder, ready to wire up once that screen exists.
+Build the Transaction detail screen. Currently only the Activity list and edit/delete exist (in the expense form). A detail view (tappable expense row, not a full edit) would show the transaction's splits breakdown, ideally with a hero animation from the Activity row to the detail.
 
 ## What's left (not started)
 
 From `docs/PROJECT_CONTEXT.md` section 8:
 - Transaction detail screen (splits breakdown, hero transition) — only the minimal Activity list and edit/delete exist.
-- Settle up screen (insert into `settlements`, with partial payments). Person detail's Settle up button is already in place with a "Coming soon" placeholder, ready to wire up.
 - Simplify-debts screen (port the greedy algorithm from `PROJECT_CONTEXT.md` section 5 to Dart) — optional/later.
 
 Also open, not yet decided or built:

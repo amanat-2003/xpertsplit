@@ -202,5 +202,6 @@ Also open, not yet decided or built:
 - Receipt upload, offline cache, groups/categories — explicitly "later ideas" in `PROJECT_CONTEXT.md`, not scoped yet.
 
 Notes:
-- Android release builds need the `INTERNET` permission in `android/app/src/main/AndroidManifest.xml` (only debug has it by default). Check it before the first release build.
-- The Android native splash screen (if present) may flash white on first launch in dark mode, because the Flutter splash is not yet linked to the system theme. This is cosmetic and low priority.
+- Android `INTERNET` permission: checked, already present in `android/app/src/main/AndroidManifest.xml` (the release/`main` manifest, not just debug). Nothing to do before release.
+- Android splash flash in dark mode: fixed. Root cause was Android 12+ (API 31+) showing its own system splash via `android:windowSplashScreenBackground` before `LaunchTheme` ever applies; that attribute wasn't set, so it defaulted to white regardless of theme. Added `values-v31/styles.xml` (`#F6F7FB`, light surface) and `values-night-v31/styles.xml` (`#0B1426`, dark surface) overrides. Not yet visually re-verified on an API 31+ device (needs that to see the flash is gone).
+- Delete-blocked-for-history pre-check (hide/disable Delete before the DB rejects it): left as-is by decision. Current behaviour (DB rejects with FK `23503`, friendly Snackbar) already works and was manually tested; revisit only if it becomes an actual pain point.

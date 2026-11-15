@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:shimmer/shimmer.dart';
 
-/// Placeholder card shown during the first load.
-class PeopleListShimmer extends StatelessWidget {
-  const PeopleListShimmer({super.key});
+/// Placeholder card shown during the first load of a list.
+class ListShimmer extends StatelessWidget {
+  const ListShimmer({super.key});
 
   @override
   Widget build(BuildContext context) {

@@ -9,6 +9,8 @@ import 'core/theme/app_theme.dart';
 import 'core/utils/app_messenger.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/auth/repositories/auth_repository.dart';
+import 'features/expenses/providers/expenses_provider.dart';
+import 'features/expenses/repositories/expenses_repository.dart';
 import 'features/people/providers/people_provider.dart';
 import 'features/people/repositories/people_repository.dart';
 
@@ -47,6 +49,12 @@ class _XpertSplitAppState extends State<XpertSplitApp> {
         ChangeNotifierProxyProvider<AuthProvider, PeopleProvider>(
           create: (_) => PeopleProvider(PeopleRepository()),
           update: (_, auth, people) => people!..onUserChanged(auth.user?.id),
+        ),
+        // Same for the expense list shown in the Activity tab.
+        ChangeNotifierProxyProvider<AuthProvider, ExpensesProvider>(
+          create: (_) => ExpensesProvider(ExpensesRepository()),
+          update: (_, auth, expenses) =>
+              expenses!..onUserChanged(auth.user?.id),
         ),
       ],
       // Only the MaterialApp rebuilds when the theme choice changes.

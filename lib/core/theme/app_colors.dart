@@ -94,13 +94,13 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color owe;
 
   static const AppColors light = AppColors(
-    owed: Color(0xFF17784B),
-    owe: Color(0xFFC73A52),
+    owed: Color(0xFF138A55),
+    owe: Color(0xFFD92D20),
   );
 
   static const AppColors dark = AppColors(
-    owed: Color(0xFF4CC38A),
-    owe: Color(0xFFFF7A8E),
+    owed: Color(0xFF34D58A),
+    owe: Color(0xFFFF4D4D),
   );
 
   @override

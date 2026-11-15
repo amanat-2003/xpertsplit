@@ -122,16 +122,48 @@ Files added: `fonts/` (5 TTF files + OFL.txt), `lib/core/theme/app_colors.dart`,
 
 `flutter analyze` is clean. Design verified by visual inspection on a real device in light and dark modes (navy, kesari, and gold colours, Plus Jakarta Sans font, theme toggle working, FAB clickable, auth flows render cleanly, People list and sheet styled correctly). No automated tests (manual testing only, per project approach).
 
+## Feature 4: Add/Edit expense + Activity tab — built, first device run done, UI audit fixes applied
+
+Decided in a planning session (all of this is settled, do not re-litigate without reason):
+- One scrollable form (Splitwise-style): "With you and:" chip row (Me fixed, friends removable), reason (required), amount (required, max 2 decimals, cap Rs 99,99,999.99), "Paid by [x] and split [y]" buttons, bottom bar with date + link above the keyboard. No groups.
+- Search: every typed word must be a substring of the name (case-insensitive), prefix matches first. No exact match -> "Add \"x\" as a new friend" row creates the person immediately (stays in People even if the expense is abandoned).
+- Me is always in the chip row but may be left out of the split entirely (even not involved at all). At least one friend is required to save.
+- Payer: single (default) or "Multiple people" (amount per person that must total the amount).
+- Split screen (separate page, working copy; ✓ applies, back discards after a confirm if edited): tabs Equally / Unequally / By percentages / By shares. Each tab keeps its own values. Leftover paise use the largest remainder method (ties -> earlier chip). Unequally amounts are never auto-changed when the total changes (save is blocked until they add up); the other tabs recompute. New people start with 1 share (Splitwise-like), 0 paise, 0 %, checked in Equally.
+- Removing a chip cascades with a snackbar (payer resets to Me).
+- Date: date-only picker (no future, 5 years back), time of day kept. Link: loose plain text (max 500), no tap-to-open yet.
+- Save: ✓ always tappable, first problem shown inline/snackbar, spinner while saving, discard confirm on back only when changed. Edit reuses the same screen; Delete (trash icon, confirm dialog) lives in the edit screen only.
+- Activity tab (new, 2nd bottom-nav tab): expenses newest first; row = reason, "X paid · date", total, and your position ("you lent / you owe / not involved"). "Add expense" FAB is in `HomeShell` (Home + Activity tabs).
+- Tests: the one exception to "manual testing only" — unit tests for the split maths and money parsing only (`test/split_calculator_test.dart`, 24 cases, passing).
+
+Files added: `lib/core/utils/money.dart`, `lib/features/expenses/{models/{expense,split_config}.dart, repositories/expenses_repository.dart, providers/{expenses_provider,expense_form_provider,split_draft}.dart, utils/{split_calculator,people_search,date_labels,expense_error_messages}.dart, views/{expense_form_screen,split_screen,payers_screen}.dart, views/widgets/*}`, `lib/features/activity/views/{activity_screen.dart, widgets/expense_tile.dart}`, `test/split_calculator_test.dart`. Edited: `app.dart` (ExpensesProvider), `app_router.dart` (`/expense`, `/activity`), `home_shell.dart` (FAB + Activity tab). `PeopleListShimmer` moved to `core/widgets/list_shimmer.dart` as `ListShimmer` (now used by two features). No schema change; uses `add_transaction`, `update_transaction` and a plain delete.
+
+UI audit round (after the first device run; all implemented, a few decisions above were refined):
+- Preview card: one summary line from your side ("You get back ₹X" green / "You owe ₹X" red / "not part of this expense"), and the rows colour "paid" green and "owes" red (the neutral-text version was tried and rejected as less readable). The semantic red is now a truer red app-wide (`AppColors.owe`: light D92D20, dark FF4D4D; owed green slightly brighter).
+- "With you and:" is one row: fixed label, chips scroll sideways, text field at the end, "Done" button appears while focused. The form body is a `Column(crossAxisAlignment: stretch)` (it used to centre and shrink the row).
+- Friend list now also shows (all unadded friends, A-Z) when the field is focused and empty; the add form focuses it automatically, edit does not. "Done" leaves it. This supersedes the earlier "list only while typing" decision.
+- Labelled Save / Save changes button in the bottom bar next to the ✓; Delete moved to the app-bar overflow menu (⋮).
+- Amount is a large centred field; reason/amount icons are inside the fields (no separate icon boxes). Keyboard actions: reason Next, amount Done, per-person fields Next…Done.
+- Split screen uses the normal TabBar again (segmented control was tried; "Unequally" wrapped and the look was worse) with short labels Equally / Unequally / Percent / Shares so all four fit; it only scrolls at text scale > 1.3. The split/payers screens' columns stretch so the bottom summary bar spans the full width.
+- Amount field is hand-built (`_AmountField`): `InputDecoration.prefixText` is hidden while the field is empty/unfocused and sticks to the left edge, so the ₹ is a separate Text next to the number.
+- The "With you and:" label now scrolls together with the chips (a fixed label left too little room and clipped the chip).
+- Activity groups expenses under pinned month headers; rows are plain Rows (not ListTile) so they grow with text size.
+- `android:enableOnBackInvokedCallback="true"` added to the manifest so the back gesture respects the discard dialog on Android 13+/14+.
+- Text-size hardening: checked with a throwaway widget test at 1x and 2x text (with the real font loaded): fixed overflows in the preview rows, Activity rows and the split screen header. Long names ellipsize in chips; the "Paid by / split" buttons have screen-reader labels. (Not kept as a test; remember widget tests need the real font loaded or they measure text wrongly.)
+
+Logging for manual testing (console prefixes): `ExpenseForm:` every button/field action, validation outcome and save; `PeopleSearch:` each query with matches; `SplitCalculator:` every calculation (weights, floors, remainders, who got extra paise, sums); `SplitDraft:` split-screen edits; `PayersScreen:`; `ExpensesRepository:` the exact RPC payload and result; `ExpensesProvider:` list load/delete; `HomeShell:` FAB and tab taps.
+
+Manual test checklist (not run yet): add friend inline; equal split with remainder (e.g. Rs 100 among 3); each split tab; multiple payers; Me left out of the split; remove a chip that is the payer; unequal total mismatch blocks save; date/link; back-with-changes dialog; edit an expense (check the extra paisa stays); delete; People delete blocked for a person with history (finally testable).
+
 ## Next step
 
-Home with real balances (now that the design system is in place), then Add/Edit expense.
+Manual test Feature 4 from the logs, then Home with real balances (`person_balances`), then Person detail and Settle up.
 
 ## What's left (not started)
 
-From `docs/PROJECT_CONTEXT.md` section 8, none of these are built yet:
+From `docs/PROJECT_CONTEXT.md` section 8:
 - Home: real balances (`person_balances` view), replacing the placeholder.
-- Add/edit expense screen, with split types (equal/exact/percentage/shares) and the remainder-paisa rule.
-- Transactions list/detail, edit, delete.
+- Transactions detail screen (splits breakdown, hero transition) — only the minimal Activity list and edit/delete exist.
 - Person detail: pairwise balances (`pair_balances_named`).
 - Settle up screen (insert into `settlements`).
 - Simplify-debts screen (port the greedy algorithm from `PROJECT_CONTEXT.md` section 5 to Dart) — optional/later.

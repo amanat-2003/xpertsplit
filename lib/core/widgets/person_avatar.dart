@@ -43,6 +43,8 @@ class PersonAvatar extends StatelessWidget {
         style: Theme.of(context).textTheme.titleMedium?.copyWith(
           color: foreground,
           fontWeight: FontWeight.w700,
+          // Small avatars (e.g. in chips) need a smaller letter to stay inside.
+          fontSize: radius < 18 ? radius * 0.95 : null,
         ),
       ),
     );

@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/providers/auth_provider.dart';
 import '../../features/auth/views/auth_screen.dart';
 import '../../features/auth/views/reset_password_screen.dart';
+import '../../features/activity/views/activity_screen.dart';
+import '../../features/expenses/models/expense.dart';
+import '../../features/expenses/views/expense_form_screen.dart';
 import '../../features/home/views/home_screen.dart';
 import '../../features/home/views/home_shell.dart';
 import '../../features/people/views/people_screen.dart';
@@ -15,7 +18,9 @@ class AppRoutes {
   static const String auth = '/auth';
   static const String resetPassword = '/reset-password';
   static const String home = '/home';
+  static const String activity = '/activity';
   static const String people = '/people';
+  static const String expense = '/expense';
   static const String settings = '/settings';
 }
 
@@ -59,6 +64,12 @@ GoRouter createRouter(AuthProvider auth) {
         builder: (context, state) =>
             ResetPasswordScreen(initialEmail: state.extra as String? ?? ''),
       ),
+      // Full screen (no bottom nav). `extra` is the Expense to edit, or null.
+      GoRoute(
+        path: AppRoutes.expense,
+        builder: (context, state) =>
+            ExpenseFormScreen(expense: state.extra as Expense?),
+      ),
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsScreen(),
@@ -72,6 +83,14 @@ GoRouter createRouter(AuthProvider auth) {
               GoRoute(
                 path: AppRoutes.home,
                 builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.activity,
+                builder: (context, state) => const ActivityScreen(),
               ),
             ],
           ),

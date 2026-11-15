@@ -5,7 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/widgets/tap_scale.dart';
 import '../providers/people_provider.dart';
-import 'widgets/people_list_shimmer.dart';
+import '../../../core/widgets/list_shimmer.dart';
 import 'widgets/person_sheet.dart';
 import 'widgets/person_tile.dart';
 
@@ -50,7 +50,7 @@ class PeopleScreen extends StatelessWidget {
             ),
             switch (people.status) {
               PeopleStatus.idle || PeopleStatus.loading =>
-                const SliverToBoxAdapter(child: PeopleListShimmer()),
+                const SliverToBoxAdapter(child: ListShimmer()),
               PeopleStatus.error => SliverFillRemaining(
                 hasScrollBody: false,
                 child: _LoadError(onRetry: people.load),

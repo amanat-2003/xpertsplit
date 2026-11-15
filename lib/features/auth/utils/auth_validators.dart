@@ -3,7 +3,7 @@ class AuthValidators {
   const AuthValidators._();
 
   static const int minPasswordLength = 8;
-  static const int codeLength = 6;
+  static const int codeLength = 8;
 
   static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 

@@ -11,7 +11,7 @@ Out of scope: phone login, anonymous sign-in, email confirmation, social login, 
 | Anonymous sign-in | Dropped completely |
 | Email confirmation | Off for v1 |
 | Password rule | Minimum 8 characters (Supabase setting + app check) |
-| Forgot password | 6-digit code sent by email, no deep link |
+| Forgot password | 8-digit code sent by email, no deep link |
 | After reset | User is signed in and goes straight to Home |
 | Auth screen | One screen, sign-in / sign-up toggle, fields never cleared on toggle |
 | Name | Asked at sign-up, saved in auth metadata (`name`), copied to the `is_self` people row, fallback "Me" |
@@ -92,7 +92,7 @@ env.example.json
 
 ### Reset password screen
 - Step 1: email (prefilled from the auth screen) -> "Send code".
-- Step 2: 6-digit code + new password -> "Reset password".
+- Step 2: 8-digit code + new password -> "Reset password".
 - "Resend code" with a 60-second wait. The timer is cancelled in `dispose`.
 
 ### Error messages (Snackbar)

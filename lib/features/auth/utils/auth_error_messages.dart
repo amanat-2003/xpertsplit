@@ -10,8 +10,16 @@ String authErrorMessage(Object error) {
     return 'Email confirmation is still ON in Supabase. '
         'Turn it off (see docs/SETUP_STEPS.md).';
   }
-  if (error is SocketException || error is AuthRetryableFetchException) {
+  if (error is SocketException) {
     return 'No internet connection';
+  }
+  if (error is AuthRetryableFetchException) {
+    // No statusCode means the request never reached Supabase (device offline).
+    // A statusCode (e.g. 504) means Supabase's server failed, often while
+    // sending email through SMTP, so the device's internet is not the issue.
+    return error.statusCode == null
+        ? 'No internet connection'
+        : 'Server error (status ${error.statusCode}). Please try again';
   }
   if (error is AuthException) {
     switch (error.code) {

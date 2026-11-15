@@ -22,7 +22,35 @@ Go to **Authentication** -> **Sign In / Providers** (menu names can move slightl
 
 ### Forgot password (email code)
 
-The app resets passwords with a 6-digit code sent by email (no deep link).
+The app resets passwords with an 8-digit code sent by email (no deep link). Supabase generates this code itself (as `{{ .Token }}`); its length isn't something we configure.
+
+**Custom SMTP is required for this.** Supabase only lets you edit the email template (to show the code) once custom SMTP is set up. Without it, the default template only sends a link, not a code.
+
+#### Step A: Create a Gmail App Password
+
+1. On your Google account, turn on **2-Step Verification** (Google Account -> Security), if not already on.
+2. Go to [myaccount.google.com/apppasswords](https://myaccount.google.com/apppasswords).
+3. Create an app password (name it e.g. "XpertSplit Supabase"). Google shows a 16-character password.
+4. Copy it. This is not your normal Gmail password, and Google shows it only once.
+
+#### Step B: Add SMTP in Supabase
+
+1. Go to **Project Settings** -> **Authentication** -> **SMTP Settings** (or **Auth** -> **Settings** -> **SMTP Provider**, depending on dashboard version).
+2. Turn on **Enable Custom SMTP**.
+3. Fill in:
+   - **Sender email**: your Gmail address
+   - **Sender name**: `XpertSplit`
+   - **Host**: `smtp.gmail.com`
+   - **Port**: `587` (double check this — a wrong port is a common mistake and causes requests to hang)
+   - **Username**: your Gmail address
+   - **Password**: the 16-character app password from Step A
+4. Click **Save**, and send a test email if the dashboard offers it.
+
+Gmail SMTP allows about 500 emails/day, which is enough for personal use.
+
+**After saving, wait about a minute before testing.** Supabase reloads its auth service when SMTP settings change, and any request made during that reload fails with a `504 context deadline exceeded` (visible in Dashboard -> Logs -> Auth Logs). This looks like a broken config but isn't — it clears up on its own once the reload finishes.
+
+#### Step C: Edit the Reset Password template
 
 1. Go to **Authentication** -> **Email Templates** -> **Reset Password**.
 2. Replace the body with a template that shows the code, for example:
@@ -33,7 +61,6 @@ The app resets passwords with a 6-digit code sent by email (no deep link).
 ```
 
 3. Click **Save**. The template must contain `{{ .Token }}`. If it only has the link (`{{ .ConfirmationURL }}`), the user will not get a code.
-4. Optional but recommended: set up **custom SMTP** (**Project Settings** -> **Authentication** -> **SMTP Settings**). The built-in mailer only allows a few emails per hour, so you may hit the limit while testing.
 
 ## 3. Supabase: copy the project keys
 
@@ -72,7 +99,7 @@ For VS Code or Android Studio, add `--dart-define-from-file=env.json` to the run
 4. Sign out, then sign in again. You should land on the Home screen with your name and email.
 5. Close and reopen the app. You should stay signed in.
 6. Sign out. On the sign-in screen tap **Forgot password?**, enter your email and tap **Send code**.
-7. Check your inbox for the 6-digit code. Enter it with a new password (8+ characters). You should land on Home, signed in.
+7. Check your inbox for the 8-digit code. Enter it with a new password (8+ characters). You should land on Home, signed in.
 8. Sign out and sign in with the new password.
 
 ## Notes

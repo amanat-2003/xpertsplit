@@ -16,16 +16,17 @@ class AppRoutes {
 
 /// Auth guard. Returns the path to redirect to, or null to stay.
 String? _authRedirect(AuthProvider auth, String location) {
+  // The reset code signs the user in before the new password is saved. The
+  // reset screen is reached with context.push(), so go_router's top-level
+  // `location` here still reports the underlying /auth route, not
+  // /reset-password — matching on location would never catch this case.
+  // Block every redirect during the reset instead, regardless of location.
+  if (auth.isResettingPassword) return null;
+
   final onAuthRoute =
       location == AppRoutes.auth || location == AppRoutes.resetPassword;
 
   if (!auth.isSignedIn) return onAuthRoute ? null : AppRoutes.auth;
-
-  // The reset code signs the user in before the new password is saved,
-  // so keep them on the reset screen until that finishes.
-  if (auth.isResettingPassword && location == AppRoutes.resetPassword) {
-    return null;
-  }
   return onAuthRoute ? AppRoutes.home : null;
 }
 

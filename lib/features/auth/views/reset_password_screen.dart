@@ -116,7 +116,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     Text(
                       _codeSent
                           ? 'Enter the code we emailed you and a new password'
-                          : 'We will email you a 6-digit code',
+                          : 'We will email you an 8-digit code',
                       style: textTheme.bodyLarge,
                     ),
                     const SizedBox(height: 32),
@@ -133,7 +133,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     else ...[
                       AuthTextField(
                         controller: _codeController,
-                        label: '6-digit code',
+                        label: '8-digit code',
                         validator: AuthValidators.code,
                         keyboardType: TextInputType.number,
                         maxLength: AuthValidators.codeLength,

@@ -9,6 +9,8 @@ import 'core/theme/app_theme.dart';
 import 'core/utils/app_messenger.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/auth/repositories/auth_repository.dart';
+import 'features/balances/providers/balances_provider.dart';
+import 'features/balances/repositories/balances_repository.dart';
 import 'features/expenses/providers/expenses_provider.dart';
 import 'features/expenses/repositories/expenses_repository.dart';
 import 'features/people/providers/people_provider.dart';
@@ -55,6 +57,17 @@ class _XpertSplitAppState extends State<XpertSplitApp> {
           create: (_) => ExpensesProvider(ExpensesRepository()),
           update: (_, auth, expenses) =>
               expenses!..onUserChanged(auth.user?.id),
+        ),
+        // Home balances: loads on sign-in, reloads after an expense changes.
+        ChangeNotifierProxyProvider2<
+          AuthProvider,
+          ExpensesProvider,
+          BalancesProvider
+        >(
+          create: (_) => BalancesProvider(BalancesRepository()),
+          update: (_, auth, expenses, balances) => balances!
+            ..onUserChanged(auth.user?.id)
+            ..onExpensesRevision(expenses.revision),
         ),
       ],
       // Only the MaterialApp rebuilds when the theme choice changes.

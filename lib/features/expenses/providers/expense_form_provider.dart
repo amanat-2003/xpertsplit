@@ -347,7 +347,7 @@ class ExpenseFormProvider extends ChangeNotifier {
       }
       appLogger.logGreen('ExpenseForm: saved "$reason" ${Money.format(total)}');
       AppMessenger.showInfo(isEdit ? 'Expense updated' : 'Expense added');
-      unawaited(_expenses.load());
+      unawaited(_expenses.load(dataChanged: true));
       return true;
     } catch (e) {
       appLogger.logRed('ExpenseForm: save failed: ${e.runtimeType}: $e');

@@ -20,6 +20,11 @@ class ExpensesProvider extends ChangeNotifier {
   String? _userId;
   ExpensesStatus _status = ExpensesStatus.idle;
   List<Expense> _expenses = const [];
+  int _revision = 0;
+
+  /// Goes up whenever an expense was saved or deleted (not on plain loads), so
+  /// other providers, like balances, know when to reload.
+  int get revision => _revision;
 
   ExpensesStatus get status => _status;
   List<Expense> get expenses => _expenses;
@@ -45,7 +50,9 @@ class ExpensesProvider extends ChangeNotifier {
     });
   }
 
-  Future<void> load() async {
+  /// [dataChanged] is true when called right after a save, so listeners that
+  /// depend on the expenses (balances) reload once the new list is in.
+  Future<void> load({bool dataChanged = false}) async {
     final loadingFor = _userId;
     if (loadingFor == null) return;
     if (_status != ExpensesStatus.loaded) {
@@ -57,6 +64,7 @@ class ExpensesProvider extends ChangeNotifier {
       if (_userId != loadingFor) return;
       _expenses = fetched;
       _status = ExpensesStatus.loaded;
+      if (dataChanged) _revision++;
       appLogger.logGreen('ExpensesProvider: loaded ${fetched.length} expenses');
     } catch (e) {
       if (_userId != loadingFor) return;
@@ -78,6 +86,7 @@ class ExpensesProvider extends ChangeNotifier {
     try {
       await _repository.delete(expense.id);
       _expenses = _expenses.where((e) => e.id != expense.id).toList();
+      _revision++;
       appLogger.logGreen('ExpensesProvider: delete succeeded');
       notifyListeners();
       return true;

@@ -87,7 +87,7 @@ Files added: `features/people/{models/person.dart, repositories/people_repositor
 - Sign out, sign in as another account: list is cleared and reloaded.
 - Pull to refresh.
 - First sign-up: "Me" row appears (possibly after the 1.5s reload).
-- Delete blocked for a person with history: NOT tested yet, test once expenses exist.
+- Delete blocked for a person with history: tested as part of the Feature 4 checklist, passed.
 - Seen working: second account (sign-up) starts with an empty list, the "no self row yet" reload picks up its "Me" row, and each account only sees its own people.
 
 ## Feature 3: UI/UX Redesign — built and committed
@@ -122,7 +122,7 @@ Files added: `fonts/` (5 TTF files + OFL.txt), `lib/core/theme/app_colors.dart`,
 
 `flutter analyze` is clean. Design verified by visual inspection on a real device in light and dark modes (navy, kesari, and gold colours, Plus Jakarta Sans font, theme toggle working, FAB clickable, auth flows render cleanly, People list and sheet styled correctly). No automated tests (manual testing only, per project approach).
 
-## Feature 4: Add/Edit expense + Activity tab — built, first device run done, UI audit fixes applied
+## Feature 4: Add/Edit expense + Activity tab — built, manually tested, UI audit fixes applied
 
 Decided in a planning session (all of this is settled, do not re-litigate without reason):
 - One scrollable form (Splitwise-style): "With you and:" chip row (Me fixed, friends removable), reason (required), amount (required, max 2 decimals, cap Rs 99,99,999.99), "Paid by [x] and split [y]" buttons, bottom bar with date + link above the keyboard. No groups.
@@ -153,19 +153,49 @@ UI audit round (after the first device run; all implemented, a few decisions abo
 
 Logging for manual testing (console prefixes): `ExpenseForm:` every button/field action, validation outcome and save; `PeopleSearch:` each query with matches; `SplitCalculator:` every calculation (weights, floors, remainders, who got extra paise, sums); `SplitDraft:` split-screen edits; `PayersScreen:`; `ExpensesRepository:` the exact RPC payload and result; `ExpensesProvider:` list load/delete; `HomeShell:` FAB and tab taps.
 
-Manual test checklist (not run yet): add friend inline; equal split with remainder (e.g. Rs 100 among 3); each split tab; multiple payers; Me left out of the split; remove a chip that is the payer; unequal total mismatch blocks save; date/link; back-with-changes dialog; edit an expense (check the extra paisa stays); delete; People delete blocked for a person with history (finally testable).
+Manual test checklist (all passed on a real device): add friend inline; equal split with remainder (e.g. Rs 100 among 3); each split tab; multiple payers; Me left out of the split; remove a chip that is the payer; unequal total mismatch blocks save; date/link; back-with-changes dialog; edit an expense (check the extra paisa stays); delete; People delete blocked for a person with history (finally testable).
+
+## Feature 5: Home with real balances — built, manually tested
+
+Uses `pair_balances_named` filtered to pairs involving you (friends who owe you, or you owe them). Summary card shows "You're even" or highlights the net, with separate "You are owed" and "You owe" totals underneath, so a net of 0 never hides debts in both directions. Two sections list friends sorted by amount, largest first. Rows carry full semantic labels so a screen reader reads "Rahul owes you 300 rupees" without relying on colour.
+
+Decisions (settled):
+- Summary card and friend list use `pair_balances_named`, not `person_balances`, so the numbers are always pairwise truth.
+- Only friends with a non-zero balance with you appear. Pairs between two friends (Rahul owes Priya) are filtered out.
+- Sections: "Owed to you" (green) and "You owe" (red), each with a section total. An empty section is hidden.
+- Rows are not tappable yet (Person detail doesn't exist).
+- No recent-activity preview; Activity is one tab away.
+- Light/dark themes use the existing semantic `owed` and `owe` colours.
+
+Data layer:
+- `BalancesProvider`: a `ChangeNotifierProxyProvider2` on `AuthProvider` and `ExpensesProvider`, using a revision counter on expenses to know when to reload. Loads on sign-in, clears on sign-out, reloads after an expense is saved or deleted. Shimmer on first load, inline Retry on error, keeps old data with a Snackbar if a refresh fails.
+- `BalancesRepository`: looks up your self id once per user and caches it (retries once for new accounts). Queries `pair_balances_named` for pairs involving you.
+- `BalanceSummary.fromRows`: pure Dart function that filters and sorts pairs, keeping only those where you are the creditor or debtor, and computes totals and net. Has a unit test (4 cases) as the second exception to "manual testing only".
+
+Files added: `lib/features/balances/{models/{balance_pair,balance_summary}.dart, repositories/balances_repository.dart, providers/balances_provider.dart, utils/balances_error_messages.dart, views/widgets/{balance_summary_card,balance_section,friend_balance_row,balances_empty_state,balances_load_error,balances_shimmer}.dart}`, `lib/features/home/views/widgets/home_header.dart`, `test/balance_summary_test.dart`.
+
+Edited: `app.dart` (add BalancesProvider), `lib/features/expenses/providers/expenses_provider.dart` (add revision counter), `lib/features/expenses/providers/expense_form_provider.dart` (call load with dataChanged flag), `lib/features/home/views/home_screen.dart` (complete redesign: now shows real balances, states, and scroll with pull-to-refresh).
+
+States handled:
+- Loading (shimmer on first load).
+- Error (inline Retry button).
+- "No expenses yet" (with Add expense button) on a brand-new account.
+- "All settled up" when everything nets to zero.
+- Refresh failed (keeps old data and shows a Snackbar).
+- Loaded: summary card and the two friend sections.
+
+`flutter analyze` is clean. `flutter test` passes all 28 tests, including the 4 new balance summary cases. Device tested: light and dark themes, text scale up to 2x, live reloads after save/delete, pull-to-refresh, empty states, and all semantic labels.
 
 ## Next step
 
-Manual test Feature 4 from the logs, then Home with real balances (`person_balances`), then Person detail and Settle up.
+Person detail (pairwise balances and history), then Settle up.
 
 ## What's left (not started)
 
 From `docs/PROJECT_CONTEXT.md` section 8:
-- Home: real balances (`person_balances` view), replacing the placeholder.
-- Transactions detail screen (splits breakdown, hero transition) — only the minimal Activity list and edit/delete exist.
-- Person detail: pairwise balances (`pair_balances_named`).
-- Settle up screen (insert into `settlements`).
+- Transaction detail screen (splits breakdown, hero transition) — only the minimal Activity list and edit/delete exist.
+- Person detail: pairwise balances from `pair_balances_named`, and a transaction history filtered to that person. Pairs from the Home list should link here when they become tappable.
+- Settle up screen (insert into `settlements`, with partial payments).
 - Simplify-debts screen (port the greedy algorithm from `PROJECT_CONTEXT.md` section 5 to Dart) — optional/later.
 
 Also open, not yet decided or built:

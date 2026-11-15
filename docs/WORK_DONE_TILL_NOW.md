@@ -6,11 +6,11 @@ Read this first in a new chat, along with `docs/PROJECT_CONTEXT.md` and `docs/su
 
 - Database: already set up in Supabase, schema unchanged from `docs/supabase_setup.sql`. No schema changes have been made or are pending.
 - Stack decided: Flutter, Supabase (`supabase_flutter`), **Provider** (not Riverpod), `go_router`, feature-first structure. See `.agents/AI_GUIDELINES.md` for the full coding rules (permissions, isolates, structure, style).
-- Git: a real repo, commits exist up to and including the auth feature (`git log` shows "feat: add email/password auth with forgot-password reset flow"). Some small bug fixes made after that commit (see "Fixes made during manual testing" below) are **not committed yet**.
+- Git: a real repo. The auth feature and the fixes from manual testing are both committed (`feat: add email/password auth with forgot-password reset flow`, then `fix: correct reset-password race, error mapping, and OTP length after live Supabase testing`).
 
 ## Feature 1: Authentication — built and manually verified end-to-end
 
-Full design decisions and behaviour spec: `docs/IMPLEMENTATION_PLAN.md`. Manual Supabase/dashboard setup: `docs/SETUP_STEPS.md`. Build/run commands: `docs/BUILD_GUIDE.md`.
+The old auth implementation plan was deleted once the feature shipped; this file and the code are now the source of truth. Manual Supabase/dashboard setup: `docs/SETUP_STEPS.md`. Build/run commands: `docs/debugging and build guide/BUILD_GUIDE.md`. Wireless device debugging: `docs/debugging and build guide/connect_device_wirelessly.md`.
 
 Decided scope (do not re-litigate without reason):
 - Email + password only. No phone, no anonymous, no social login, no email confirmation in v1.
@@ -21,6 +21,7 @@ Decided scope (do not re-litigate without reason):
 - Supabase SMTP provider: **Gmail** (app password), not Resend — Gmail worked once the port was set correctly. Custom SMTP is required for the reset code to work at all (the default Supabase mailer only sends a link, not a code).
 - Keys: `env.json` (git-ignored) via `--dart-define-from-file`; `env.example.json` is committed.
 - Coloured console logging (`appLogger`, blue/green/yellow/red/orange) is used everywhere in the auth repository/provider instead of automated tests — this project uses manual testing only, guided by these logs.
+- Friendly error messages are shown via Snackbars (mapping in `auth_error_messages.dart`). Never log passwords or full reset codes.
 - Home screen is a placeholder ("Hi, name", email, logout button) — not the real app, just built to test the auth flow.
 
 ### Files that exist
@@ -59,14 +60,16 @@ All of these were run and confirmed working from console logs:
 - Session persists across app restart.
 - Forgot password: send code -> wrong code rejected with a clear error, no navigation away -> correct code -> password updated -> lands on Home (only after the password is actually saved, not before) -> sign out -> sign in with the new password works.
 
-### Fixes made during manual testing (not yet committed)
+### Fixes made during manual testing (committed)
 
 1. **Misleading error message.** `AuthRetryableFetchException` (used for both "device offline" and "Supabase's own server failed") was always shown as "No internet connection". Fixed in `auth_error_messages.dart` to check `statusCode`: null -> no internet, non-null (e.g. 504) -> "Server error (status ...)".
 2. **Router race condition.** The reset-password screen is reached with `context.push()`, so go_router's top-level `redirect` always reports the *base* route (`/auth`) as the location, never `/reset-password`. The original guard checked `location == AppRoutes.resetPassword`, which never matched, so the app could jump to Home before the new password was actually saved. Fixed in `app_router.dart`: the guard now blocks *any* redirect while `auth.isResettingPassword` is true, regardless of reported location. (A harmless duplicate redirect log can still appear right after a successful reset — cosmetic only, not a bug, left as is.)
 3. **Wrong OTP code length.** Assumed 6 digits; Supabase's actual recovery code is 8 digits. Fixed `AuthValidators.codeLength` and the reset screen's label/hint text.
 4. **Docs correction: SMTP template editing requires custom SMTP already on** — the default Supabase mailer's template can't be edited at all. `docs/SETUP_STEPS.md` documents Gmail SMTP setup (app password, host/port/username/password) and to wait ~1 minute after saving before testing (Supabase reloads its auth service, causing transient `504 context deadline exceeded`).
 
-**Not committed yet.** The commit at `git log` HEAD predates these four fixes. Either amend/extend that commit or make a small follow-up commit before starting new work.
+## Next step
+
+Start the People feature (`lib/features/people/`). Everything else depends on it. Handle the duplicate-name error: names are unique per owner, case-insensitive, so a friend named like the user is rejected by the database.
 
 ## What's left (not started)
 
@@ -82,3 +85,5 @@ From `docs/PROJECT_CONTEXT.md` section 8, screens 3–8, none built yet:
 Also open, not yet decided or built:
 - Real app theming/polish (glassmorphism, animations, haptics per `.agents/AI_GUIDELINES.md`) — deliberately deferred during auth, only a plain `AppTheme` seed exists so far.
 - Receipt upload, offline cache, groups/categories — explicitly "later ideas" in `PROJECT_CONTEXT.md`, not scoped yet.
+
+- Android release builds need the `INTERNET` permission in `android/app/src/main/AndroidManifest.xml` (only debug has it by default). Check it before the first release build.

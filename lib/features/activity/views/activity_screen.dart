@@ -9,7 +9,8 @@ import '../../../core/widgets/confirm_delete_settlement.dart';
 import '../../../core/widgets/list_shimmer.dart';
 import '../../expenses/providers/expenses_provider.dart';
 import '../../expenses/utils/date_labels.dart';
-import '../../expenses/views/expense_form_screen.dart';
+import '../../expense_detail/models/expense_detail_args.dart';
+import '../../expense_detail/views/expense_detail_screen.dart';
 import '../../people/providers/people_provider.dart';
 import '../../settle_up/models/settlement.dart';
 import '../../settle_up/providers/settle_up_provider.dart';
@@ -18,7 +19,7 @@ import 'widgets/expense_tile.dart';
 import 'widgets/settlement_tile.dart';
 
 /// Activity tab: every expense and settlement, newest first. Tap an expense
-/// to edit it; settlements can be deleted from their `⋮` menu.
+/// to see its breakdown (edit and delete live there); settlements can be deleted from their `⋮` menu.
 class ActivityScreen extends StatelessWidget {
   const ActivityScreen({super.key});
 
@@ -208,11 +209,19 @@ List<Widget> _monthSections(
                           expense: expense,
                           meId: meId,
                           nameOf: nameOf,
+                          heroTag: 'expense-${expense.id}',
                           onTap: () {
                             appLogger.logBlue(
                               'Activity: tapped "${expense.reason}"',
                             );
-                            openExpenseForm(context, expense: expense);
+                            openExpenseDetail(
+                              context,
+                              ExpenseDetailArgs(
+                                expenseId: expense.id,
+                                expense: expense,
+                                heroTag: 'expense-${expense.id}',
+                              ),
+                            );
                           },
                         ),
                         SettlementEntry(:final settlement) => SettlementTile(

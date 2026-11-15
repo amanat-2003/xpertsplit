@@ -7,7 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/app_messenger.dart';
-import '../../../core/utils/money.dart';
+import '../../../core/widgets/confirm_delete_expense.dart';
 import '../../people/models/person.dart';
 import '../../people/providers/people_provider.dart';
 import '../../people/utils/person_name.dart';
@@ -280,30 +280,12 @@ class _ExpenseFormViewState extends State<_ExpenseFormView> {
   Future<void> _delete() async {
     HapticFeedback.selectionClick();
     appLogger.logBlue('ExpenseForm: delete icon pressed');
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete this expense?'),
-        content: Text(
-          '"${_form.editing!.reason}" (${Money.format(_form.editing!.totalPaise)}) '
-          "will be removed. This can't be undone.",
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(dialogContext).colorScheme.error,
-            ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDeleteExpense(
+      context,
+      reason: _form.editing!.reason,
+      totalPaise: _form.editing!.totalPaise,
     );
-    if (confirmed != true) {
+    if (!confirmed) {
       appLogger.logBlue('ExpenseForm: delete cancelled');
       return;
     }

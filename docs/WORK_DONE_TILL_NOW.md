@@ -265,14 +265,29 @@ All tested and passed:
 - Home reloads after save and delete (no manual refresh needed).
 - Light and dark themes render correctly.
 
+## Feature 8: Expense detail — built, awaiting manual test
+
+Read-only breakdown of one expense, opened by tapping an expense row in Activity (with a Hero into the header card) or in Person detail (plain push, plus a line reconciling that friend's slice with the total). Route `/expense/detail` (full screen), `extra` = `ExpenseDetailArgs`.
+
+Decisions (settled in a grilling session):
+- **No new repository/SQL.** The passed `Expense` is only the first frame; every rebuild re-reads it by id from `ExpensesProvider`, so an edit shows up by itself and a delete elsewhere closes the screen ("This expense no longer exists").
+- **Layout:** header card (reason, total, date, plain-text link) -> your position -> Paid by -> Split (paid / owes / net per person) -> "Added on" footer.
+- **Rows:** you are "You" (verbs agree: "You owe", "Rahul owes"); order = you, then payers by amount, then A-Z; unknown name = "Unknown"; zero net = "settled".
+- **Edit / delete** live in the detail app bar (pencil, ⋮ Delete with confirm). The form's own Delete stays. Settlement rows have no detail screen.
+- Hero skipped from Person detail and when reduce-motion is on; if it ever looks bad, drop the `heroTag` in `activity_screen.dart` for a plain push.
+- Wording note: from Person detail the line reads "Rahul owes you ₹X from this expense (total ₹Y)" (clearer than the originally planned "Your share with Rahul").
+
+Files added: `lib/features/expense_detail/{models/expense_detail_args.dart, utils/expense_detail_rows.dart, views/{expense_detail_screen.dart, widgets/{expense_header_card,expense_position_card,expense_paid_by_card,expense_split_row,expense_missing_state}.dart}}`, `lib/core/widgets/{confirm_delete_expense.dart, hero_flight.dart}`, `test/expense_detail_rows_test.dart` (8 cases: ordering, net kinds, verbs, screen-reader label). Edited: `app_router.dart`, `activity_screen.dart`, `expense_tile.dart` (heroTag), `history_tile.dart` + `person_detail_screen.dart` (expense rows tappable), `expense_form_screen.dart` (uses the shared delete dialog; behaviour unchanged).
+
+Logs: `ExpenseDetail:` open (source, hero), edit tap, delete tap/cancel/result, "no longer exists" close; plus `PersonDetail:` expense row taps.
+
 ## Next step
 
-Build the Transaction detail screen. Currently only the Activity list and edit/delete exist (in the expense form). A detail view (tappable expense row, not a full edit) would show the transaction's splits breakdown, ideally with a hero animation from the Activity row to the detail.
+Manually test Feature 8, then commit. After that: the optional Simplify-debts screen.
 
 ## What's left (not started)
 
 From `docs/PROJECT_CONTEXT.md` section 8:
-- Transaction detail screen (splits breakdown, hero transition) — only the minimal Activity list and edit/delete exist.
 - Simplify-debts screen (port the greedy algorithm from `PROJECT_CONTEXT.md` section 5 to Dart) — optional/later.
 
 Also open, not yet decided or built:

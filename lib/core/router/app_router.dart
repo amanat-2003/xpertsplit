@@ -4,6 +4,8 @@ import '../../features/auth/providers/auth_provider.dart';
 import '../../features/auth/views/auth_screen.dart';
 import '../../features/auth/views/reset_password_screen.dart';
 import '../../features/activity/views/activity_screen.dart';
+import '../../features/expense_detail/models/expense_detail_args.dart';
+import '../../features/expense_detail/views/expense_detail_screen.dart';
 import '../../features/expenses/models/expense.dart';
 import '../../features/expenses/views/expense_form_screen.dart';
 import '../../features/home/views/home_screen.dart';
@@ -25,6 +27,7 @@ class AppRoutes {
   static const String activity = '/activity';
   static const String people = '/people';
   static const String expense = '/expense';
+  static const String expenseDetail = '/expense/detail';
   static const String settings = '/settings';
   static const String person = '/person';
   static const String settle = '/settle';
@@ -75,6 +78,12 @@ GoRouter createRouter(AuthProvider auth) {
         path: AppRoutes.expense,
         builder: (context, state) =>
             ExpenseFormScreen(expense: state.extra as Expense?),
+      ),
+      // Full screen (no bottom nav). `extra` is always an ExpenseDetailArgs.
+      GoRoute(
+        path: AppRoutes.expenseDetail,
+        builder: (context, state) =>
+            ExpenseDetailScreen(args: state.extra! as ExpenseDetailArgs),
       ),
       GoRoute(
         path: AppRoutes.settings,

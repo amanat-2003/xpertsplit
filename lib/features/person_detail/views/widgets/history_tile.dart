@@ -7,13 +7,14 @@ import '../../../expenses/utils/date_labels.dart';
 import '../../models/history_entry.dart';
 
 /// One row: a shared expense or a settlement between you and this friend.
-/// Read-only -- Transaction detail doesn't exist yet, same as Activity.
+/// An expense row opens the expense detail; a settlement row only has Delete.
 class HistoryTile extends StatelessWidget {
   const HistoryTile({
     super.key,
     required this.entry,
     required this.friendName,
     this.onDeleteSettlement,
+    this.onOpenExpense,
   });
 
   final HistoryEntry entry;
@@ -23,10 +24,16 @@ class HistoryTile extends StatelessWidget {
   /// read-only here, so they never use it.
   final VoidCallback? onDeleteSettlement;
 
+  /// Called when an expense row is tapped.
+  final VoidCallback? onOpenExpense;
+
   @override
   Widget build(BuildContext context) {
     return switch (entry) {
-      TransactionHistoryEntry e => _TransactionRow(entry: e),
+      TransactionHistoryEntry e => _TransactionRow(
+        entry: e,
+        onTap: onOpenExpense,
+      ),
       SettlementHistoryEntry e => _SettlementRow(
         entry: e,
         friendName: friendName,
@@ -39,9 +46,10 @@ class HistoryTile extends StatelessWidget {
 /// A shared expense: its pairwise slice between you and this one friend (not
 /// your whole-transaction position, which can involve other people too).
 class _TransactionRow extends StatelessWidget {
-  const _TransactionRow({required this.entry});
+  const _TransactionRow({required this.entry, required this.onTap});
 
   final TransactionHistoryEntry entry;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -54,62 +62,65 @@ class _TransactionRow extends StatelessWidget {
         ? 'owes you ${Money.format(entry.pairAmountPaise)}'
         : 'you owe ${Money.format(entry.pairAmountPaise)}';
 
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 72),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          children: [
-            CircleAvatar(
-              backgroundColor: scheme.secondaryContainer,
-              foregroundColor: scheme.onSecondaryContainer,
-              child: const Icon(LucideIcons.receipt, size: 20),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    entry.reason,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyLarge,
-                  ),
-                  Text(
-                    '${entry.payerText} · ${relativeDateLabel(entry.occurredAt)}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 72),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: scheme.secondaryContainer,
+                foregroundColor: scheme.onSecondaryContainer,
+                child: const Icon(LucideIcons.receipt, size: 20),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      entry.reason,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyLarge,
                     ),
-                  ),
-                ],
+                    Text(
+                      '${entry.payerText} · ${relativeDateLabel(entry.occurredAt)}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(width: 12),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 150),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    Money.format(entry.totalPaise),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                  Text(
-                    text,
-                    maxLines: 2,
-                    textAlign: TextAlign.end,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(color: color),
-                  ),
-                ],
+              const SizedBox(width: 12),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 150),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      Money.format(entry.totalPaise),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    Text(
+                      text,
+                      maxLines: 2,
+                      textAlign: TextAlign.end,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(color: color),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

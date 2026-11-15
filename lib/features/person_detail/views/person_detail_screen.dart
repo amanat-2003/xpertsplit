@@ -9,7 +9,11 @@ import '../../../core/utils/app_logger.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/widgets/confirm_delete_settlement.dart';
 import '../../../core/widgets/list_shimmer.dart';
+import '../../../core/utils/app_messenger.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../expense_detail/models/expense_detail_args.dart';
+import '../../expense_detail/views/expense_detail_screen.dart';
+import '../../expenses/providers/expenses_provider.dart';
 import '../../people/models/person.dart';
 import '../../people/views/widgets/person_menu_button.dart';
 import '../../settle_up/models/settle_request.dart';
@@ -164,6 +168,35 @@ class _Loaded extends StatelessWidget {
     if (ok) unawaited(provider.load());
   }
 
+  void _openExpense(BuildContext context, TransactionHistoryEntry entry) {
+    appLogger.logBlue(
+      'PersonDetail: expense row tapped (${entry.transactionId})',
+    );
+    // ExpensesProvider holds every expense; the detail screen reads it by id.
+    final found = context.read<ExpensesProvider>().expenses.where(
+      (e) => e.id == entry.transactionId,
+    );
+    if (found.isEmpty) {
+      appLogger.logYellow(
+        'PersonDetail: expense ${entry.transactionId} not in ExpensesProvider',
+      );
+      AppMessenger.showError(
+        "Couldn't open that expense. Pull to refresh and try again",
+      );
+      return;
+    }
+    openExpenseDetail(
+      context,
+      ExpenseDetailArgs(
+        expenseId: entry.transactionId,
+        expense: found.first,
+        friendName: friend.name,
+        pairAmountPaise: entry.pairAmountPaise,
+        friendOwesYou: entry.friendOwesYou,
+      ),
+    );
+  }
+
   void _remind() {
     final text = remindMessage(friendName: friend.name, net: provider.net);
     appLogger.logBlue('PersonDetail: Remind tapped (${friend.name})');
@@ -207,6 +240,13 @@ class _Loaded extends StatelessWidget {
                     key: ValueKey(_keyFor(history[i])),
                     entry: history[i],
                     friendName: friend.name,
+                    onOpenExpense: switch (history[i]) {
+                      TransactionHistoryEntry t => () => _openExpense(
+                        context,
+                        t,
+                      ),
+                      SettlementHistoryEntry() => null,
+                    },
                     onDeleteSettlement: switch (history[i]) {
                       SettlementHistoryEntry s => () => _deleteSettlement(
                         context,

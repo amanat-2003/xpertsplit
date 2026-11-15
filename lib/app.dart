@@ -7,6 +7,8 @@ import 'core/theme/app_theme.dart';
 import 'core/utils/app_messenger.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/auth/repositories/auth_repository.dart';
+import 'features/people/providers/people_provider.dart';
+import 'features/people/repositories/people_repository.dart';
 
 class XpertSplitApp extends StatefulWidget {
   const XpertSplitApp({super.key});
@@ -29,8 +31,15 @@ class _XpertSplitAppState extends State<XpertSplitApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider<AuthProvider>.value(
-      value: _auth,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider<AuthProvider>.value(value: _auth),
+        // Loads the people list on sign-in and clears it on sign-out.
+        ChangeNotifierProxyProvider<AuthProvider, PeopleProvider>(
+          create: (_) => PeopleProvider(PeopleRepository()),
+          update: (_, auth, people) => people!..onUserChanged(auth.user?.id),
+        ),
+      ],
       child: MaterialApp.router(
         title: 'XpertSplit',
         theme: AppTheme.light(),

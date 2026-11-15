@@ -67,14 +67,38 @@ All of these were run and confirmed working from console logs:
 3. **Wrong OTP code length.** Assumed 6 digits; Supabase's actual recovery code is 8 digits. Fixed `AuthValidators.codeLength` and the reset screen's label/hint text.
 4. **Docs correction: SMTP template editing requires custom SMTP already on** — the default Supabase mailer's template can't be edited at all. `docs/SETUP_STEPS.md` documents Gmail SMTP setup (app password, host/port/username/password) and to wait ~1 minute after saving before testing (Supabase reloads its auth service, causing transient `504 context deadline exceeded`).
 
+## Feature 2: People — built and manually verified
+
+Decisions (from the planning/grilling session):
+- Bottom navigation shell (`StatefulShellRoute`) with two tabs: Home (placeholder) and People. More tabs later.
+- Add via FAB -> bottom sheet. Tap a row -> same sheet to rename, with a Delete button (confirm dialog). "Me" row has a "You" badge and is not tappable. No swipe-to-delete.
+- Delete is attempted for everyone except "Me"; if the person has splits/settlements the DB rejects it (FK error `23503`) and a friendly Snackbar is shown. Later (with transactions): add a "has history" pre-check to hide/disable delete.
+- Names: trimmed, inner spaces collapsed, 1-40 chars. Duplicates (case-insensitive) rejected inline and via DB `23505`. No two people may share a name, by design. Same-name rename just closes the sheet.
+- List sorted A-Z (case-insensitive), "Me" included in the sort.
+- Everything lives in `lib/features/people/` (not core), by decision. Other features import from it when needed.
+- `PeopleProvider` is a `ChangeNotifierProxyProvider` on `AuthProvider`: loads once on sign-in, clears on sign-out, pull-to-refresh, shimmer on first load (added `shimmer` package), inline Retry on load failure, "Add your first friend" prompt when only "Me" exists.
+- Right after sign-up the first load can run before `ensureSelfPerson` finishes, so the provider reloads once after 1.5s if no self row is found.
+
+Files added: `features/people/{models/person.dart, repositories/people_repository.dart, providers/people_provider.dart, utils/person_name.dart, utils/people_error_messages.dart, views/people_screen.dart, views/widgets/{person_tile,person_sheet,people_list_shimmer}.dart}`, `features/home/views/home_shell.dart`. Edited: `app.dart` (MultiProvider), `app_router.dart` (shell route + `/people`), `pubspec.yaml`.
+
+`flutter analyze` is clean. Manual test checklist (all passed on a real device, confirmed from logs; the duplicate-name check is client-side so it leaves no log line):
+- Add, rename, delete a friend.
+- Duplicate name, including different case.
+- Sign out, sign in as another account: list is cleared and reloaded.
+- Pull to refresh.
+- First sign-up: "Me" row appears (possibly after the 1.5s reload).
+- Delete blocked for a person with history: NOT tested yet, test once expenses exist.
+- Seen working: second account (sign-up) starts with an empty list, the "no self row yet" reload picks up its "Me" row, and each account only sees its own people.
+
 ## Next step
 
-Start the People feature (`lib/features/people/`). Everything else depends on it. Handle the duplicate-name error: names are unique per owner, case-insensitive, so a friend named like the user is rejected by the database.
+Commit People (the user commits). After that: Home with real balances, then Add/Edit expense.
 
 ## What's left (not started)
 
-From `docs/PROJECT_CONTEXT.md` section 8, screens 3–8, none built yet:
-- People list (add/list friends) — the natural next feature. Needs a `PeopleRepository`/`PeopleProvider` in `lib/features/people/`.
+(People, screen 3, is built, awaiting manual testing.)
+
+From `docs/PROJECT_CONTEXT.md` section 8, none of these are built yet:
 - Home: real balances (`person_balances` view), replacing the placeholder.
 - Add/edit expense screen, with split types (equal/exact/percentage/shares) and the remainder-paisa rule.
 - Transactions list/detail, edit, delete.

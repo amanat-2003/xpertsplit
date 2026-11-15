@@ -4,6 +4,8 @@ import '../../features/auth/providers/auth_provider.dart';
 import '../../features/auth/views/auth_screen.dart';
 import '../../features/auth/views/reset_password_screen.dart';
 import '../../features/home/views/home_screen.dart';
+import '../../features/home/views/home_shell.dart';
+import '../../features/people/views/people_screen.dart';
 import '../utils/app_logger.dart';
 
 class AppRoutes {
@@ -12,6 +14,7 @@ class AppRoutes {
   static const String auth = '/auth';
   static const String resetPassword = '/reset-password';
   static const String home = '/home';
+  static const String people = '/people';
 }
 
 /// Auth guard. Returns the path to redirect to, or null to stay.
@@ -54,9 +57,27 @@ GoRouter createRouter(AuthProvider auth) {
         builder: (context, state) =>
             ResetPasswordScreen(initialEmail: state.extra as String? ?? ''),
       ),
-      GoRoute(
-        path: AppRoutes.home,
-        builder: (context, state) => const HomeScreen(),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            HomeShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.people,
+                builder: (context, state) => const PeopleScreen(),
+              ),
+            ],
+          ),
+        ],
       ),
     ],
   );

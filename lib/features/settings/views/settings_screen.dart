@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/providers/theme_mode_provider.dart';
@@ -31,7 +32,7 @@ class SettingsScreen extends StatelessWidget {
                 leading: CircleAvatar(
                   backgroundColor: scheme.primaryContainer,
                   foregroundColor: scheme.onPrimaryContainer,
-                  child: const Icon(Icons.person_outline),
+                  child: const Icon(LucideIcons.user),
                 ),
                 title: Text(user?.name ?? ''),
                 subtitle: Text(user?.email ?? ''),
@@ -48,17 +49,17 @@ class SettingsScreen extends StatelessWidget {
               segments: const [
                 ButtonSegment(
                   value: ThemeMode.system,
-                  icon: Icon(Icons.brightness_auto_outlined),
+                  icon: Icon(LucideIcons.monitor),
                   label: Text('System'),
                 ),
                 ButtonSegment(
                   value: ThemeMode.light,
-                  icon: Icon(Icons.light_mode_outlined),
+                  icon: Icon(LucideIcons.sun),
                   label: Text('Light'),
                 ),
                 ButtonSegment(
                   value: ThemeMode.dark,
-                  icon: Icon(Icons.dark_mode_outlined),
+                  icon: Icon(LucideIcons.moon),
                   label: Text('Dark'),
                 ),
               ],
@@ -79,7 +80,7 @@ class SettingsScreen extends StatelessWidget {
               foregroundColor: scheme.error,
               side: BorderSide(color: scheme.error.withValues(alpha: 0.6)),
             ),
-            icon: const Icon(Icons.logout),
+            icon: const Icon(LucideIcons.logOut),
             label: const Text('Log out'),
           ),
         ],

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/widgets/tap_scale.dart';
@@ -29,7 +30,7 @@ class PeopleScreen extends StatelessWidget {
               HapticFeedback.lightImpact();
               showPersonSheet(context);
             },
-            icon: const Icon(Icons.person_add_alt_1),
+            icon: const Icon(LucideIcons.userPlus),
             label: const Text('Add'),
           ),
         ),
@@ -124,7 +125,7 @@ class _EmptyPrompt extends StatelessWidget {
             radius: 36,
             backgroundColor: scheme.secondaryContainer,
             foregroundColor: scheme.onSecondaryContainer,
-            child: const Icon(Icons.group_add_outlined, size: 32),
+            child: const Icon(LucideIcons.userPlus, size: 30),
           ),
           const SizedBox(height: 20),
           Text('Add your first friend', style: theme.textTheme.titleLarge),
@@ -157,7 +158,7 @@ class _LoadError extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.cloud_off_outlined, size: 48, color: scheme.outline),
+          Icon(LucideIcons.cloudOff, size: 44, color: scheme.outline),
           const SizedBox(height: 16),
           Text("Couldn't load people", style: theme.textTheme.titleMedium),
           const SizedBox(height: 16),

@@ -33,7 +33,9 @@ class PeopleProvider extends ChangeNotifier {
     if (userId == _userId) return;
     _userId = userId;
     _retriedForSelf = false;
-    appLogger.logBlue('PeopleProvider: user changed (signedIn=${userId != null})');
+    appLogger.logBlue(
+      'PeopleProvider: user changed (signedIn=${userId != null})',
+    );
     if (userId == null) {
       _status = PeopleStatus.idle;
       _people = const [];
@@ -145,7 +147,5 @@ class PeopleProvider extends ChangeNotifier {
   ]);
 
   List<Person> _sorted(List<Person> list) => [...list]
-    ..sort(
-      (a, b) => PersonName.key(a.name).compareTo(PersonName.key(b.name)),
-    );
+    ..sort((a, b) => PersonName.key(a.name).compareTo(PersonName.key(b.name)));
 }

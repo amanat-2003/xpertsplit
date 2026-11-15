@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/widgets/loading_button.dart';
@@ -129,7 +130,7 @@ class _PersonSheetState extends State<PersonSheet> {
                   IconButton(
                     tooltip: 'Delete ${widget.person!.name}',
                     onPressed: isSaving ? null : _delete,
-                    icon: const Icon(Icons.delete_outline),
+                    icon: const Icon(LucideIcons.trash2, size: 20),
                     color: scheme.error,
                     style: IconButton.styleFrom(
                       backgroundColor: scheme.errorContainer.withValues(

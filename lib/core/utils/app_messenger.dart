@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 
 /// Global Snackbars, usable from providers without a BuildContext.
 class AppMessenger {
@@ -29,7 +30,7 @@ class AppMessenger {
           content: Row(
             children: [
               Icon(
-                isError ? Icons.error_outline : Icons.info_outline,
+                isError ? LucideIcons.alertCircle : LucideIcons.info,
                 color: foreground,
                 size: 22,
               ),

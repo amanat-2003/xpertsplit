@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 
 /// Bottom navigation around the main tabs. Each tab keeps its own state.
 class HomeShell extends StatelessWidget {
@@ -37,15 +38,15 @@ class HomeShell extends StatelessWidget {
                   initialLocation: index == navigationShell.currentIndex,
                 );
               },
+              // Lucide is outline-only; the indicator pill and colour (set
+              // in AppTheme's navigationBarTheme) carry the selected state.
               destinations: const [
                 NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home),
+                  icon: Icon(LucideIcons.home),
                   label: 'Home',
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.people_outline),
-                  selectedIcon: Icon(Icons.people),
+                  icon: Icon(LucideIcons.users),
                   label: 'People',
                 ),
               ],

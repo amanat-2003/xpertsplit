@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../utils/auth_validators.dart';
 
@@ -35,11 +36,7 @@ class _PasswordFieldState extends State<PasswordField> {
         labelText: widget.label,
         suffixIcon: IconButton(
           tooltip: _obscure ? 'Show password' : 'Hide password',
-          icon: Icon(
-            _obscure
-                ? Icons.visibility_outlined
-                : Icons.visibility_off_outlined,
-          ),
+          icon: Icon(_obscure ? LucideIcons.eye : LucideIcons.eyeOff, size: 20),
           onPressed: () => setState(() => _obscure = !_obscure),
         ),
       ),

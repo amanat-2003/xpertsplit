@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 
 import '../../../../core/widgets/person_avatar.dart';
 import '../../../../core/widgets/tap_scale.dart';
@@ -35,7 +36,7 @@ class PersonTile extends StatelessWidget {
                 ),
               ),
             )
-          : Icon(Icons.chevron_right, color: scheme.outline),
+          : Icon(LucideIcons.chevronRight, color: scheme.outline, size: 20),
     );
 
     // "Me" is not tappable, so it gets no press effect.

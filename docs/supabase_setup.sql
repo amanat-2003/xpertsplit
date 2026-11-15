@@ -372,3 +372,55 @@ select b.owner_id,
   from public.pair_balances b
   join public.people d on d.id = b.debtor_id
   join public.people c on c.id = b.creditor_id;
+
+
+-- 5d. Per-transaction pairwise amounts, joined to the transaction's own
+--     details (reason, total, date, link) and who paid. Same proportional
+--     allocation as pair_balances, but NOT netted across transactions --
+--     one row per transaction per pair. Used by Person detail's history
+--     list, where a relationship that nets to 0 overall can still have real
+--     rows in both directions on individual transactions.
+create or replace view public.pair_transactions
+with (security_invoker = true) as
+with tx_net as (
+  select owner_id, transaction_id, person_id,
+         paid_amount - owed_amount as net
+    from public.splits
+),
+creditors as (select * from tx_net where net > 0),
+debtors   as (select * from tx_net where net < 0),
+credit_totals as (
+  select transaction_id, sum(net) as total_credit
+    from creditors group by transaction_id
+),
+pair_amounts as (
+  select d.owner_id,
+         d.transaction_id,
+         d.person_id as debtor_id,
+         c.person_id as creditor_id,
+         round((-d.net)::numeric * c.net / t.total_credit)::bigint as amount
+    from debtors d
+    join creditors c     on c.transaction_id = d.transaction_id
+    join credit_totals t on t.transaction_id = d.transaction_id
+)
+select pa.owner_id,
+       pa.transaction_id,
+       pa.debtor_id,
+       pa.creditor_id,
+       pa.amount,
+       t.reason,
+       t.total_amount,
+       t.occurred_at,
+       t.link,
+       -- Everyone who paid something in this transaction, for the "who
+       -- paid" subtitle. Small (almost always 1-2 people), so one jsonb
+       -- sub-select per row is fine.
+       (
+         select jsonb_agg(jsonb_build_object(
+                  'person_id', s.person_id, 'paid_amount', s.paid_amount))
+           from public.splits s
+          where s.transaction_id = t.id and s.paid_amount > 0
+       ) as payers
+  from pair_amounts pa
+  join public.transactions t on t.id = pa.transaction_id
+ where pa.amount <> 0;

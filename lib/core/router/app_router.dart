@@ -9,6 +9,8 @@ import '../../features/expenses/views/expense_form_screen.dart';
 import '../../features/home/views/home_screen.dart';
 import '../../features/home/views/home_shell.dart';
 import '../../features/people/views/people_screen.dart';
+import '../../features/person_detail/models/person_ref.dart';
+import '../../features/person_detail/views/person_detail_screen.dart';
 import '../../features/settings/views/settings_screen.dart';
 import '../utils/app_logger.dart';
 
@@ -22,6 +24,7 @@ class AppRoutes {
   static const String people = '/people';
   static const String expense = '/expense';
   static const String settings = '/settings';
+  static const String person = '/person';
 }
 
 /// Auth guard. Returns the path to redirect to, or null to stay.
@@ -73,6 +76,13 @@ GoRouter createRouter(AuthProvider auth) {
       GoRoute(
         path: AppRoutes.settings,
         builder: (context, state) => const SettingsScreen(),
+      ),
+      // Full screen (no bottom nav). `extra` is always a PersonRef -- every
+      // caller (Home, People) passes one; see PersonDetailScreen's doc.
+      GoRoute(
+        path: AppRoutes.person,
+        builder: (context, state) =>
+            PersonDetailScreen(friend: state.extra! as PersonRef),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>

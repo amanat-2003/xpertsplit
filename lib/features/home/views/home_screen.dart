@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/router/app_router.dart';
+import '../../../core/utils/app_logger.dart';
 import '../../balances/models/balance_summary.dart';
 import '../../balances/providers/balances_provider.dart';
 import '../../balances/views/widgets/balance_section.dart';
@@ -10,6 +13,7 @@ import '../../balances/views/widgets/balances_load_error.dart';
 import '../../balances/views/widgets/balances_shimmer.dart';
 import '../../expenses/providers/expenses_provider.dart';
 import '../../expenses/views/expense_form_screen.dart';
+import '../../person_detail/models/person_ref.dart';
 import 'widgets/home_header.dart';
 
 /// Greeting, net balance card and who owes whom. The whole page scrolls as one
@@ -100,6 +104,7 @@ class _Loaded extends StatelessWidget {
             title: 'Owed to you',
             balances: summary.owedToYou,
             theyOweYou: true,
+            onTapFriend: (friend) => _openPersonDetail(context, friend),
           ),
         ],
         if (summary.youOwe.isNotEmpty) ...[
@@ -108,9 +113,18 @@ class _Loaded extends StatelessWidget {
             title: 'You owe',
             balances: summary.youOwe,
             theyOweYou: false,
+            onTapFriend: (friend) => _openPersonDetail(context, friend),
           ),
         ],
       ],
     );
   }
+}
+
+void _openPersonDetail(BuildContext context, FriendBalance friend) {
+  appLogger.logBlue('Home: tapped ${friend.name}');
+  context.push(
+    AppRoutes.person,
+    extra: PersonRef(id: friend.personId, name: friend.name),
+  );
 }

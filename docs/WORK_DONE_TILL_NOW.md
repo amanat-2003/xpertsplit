@@ -186,16 +186,37 @@ States handled:
 
 `flutter analyze` is clean. `flutter test` passes all 28 tests, including the 4 new balance summary cases. Device tested: light and dark themes, text scale up to 2x, live reloads after save/delete, pull-to-refresh, empty states, and all semantic labels.
 
+## Feature 6: Person detail — built, needs manual testing
+
+One friend's pairwise balance with you plus the full shared history (expenses and, once it exists, settlements), reached by tapping a friend row on Home or People.
+
+Decisions (settled in a grilling session, full detail in git history):
+- **Not derived from BalancesProvider/ExpensesProvider.** A separate repository and a separate SQL view, so this screen is unaffected by whatever those two change into later (this was an explicit choice over reusing already-loaded data).
+- **New SQL view `pair_transactions`** (first schema change since initial setup) — same proportional allocation `pair_balances` uses, but per-transaction, not netted across time, joined to the transaction's own details and a `payers` summary. Lets each history row show the real pairwise slice of that transaction between you and this one friend, not your whole-transaction position (which can involve other people and would be misleading here — the same principle behind Home using `pair_balances_named` over `person_balances`).
+- **Summary:** one number, from `pair_balances_named` filtered to the pair — "`[Name]` owes you", "You owe `[Name]`", or "All settled up with `[Name]`".
+- **History:** transactions (via `pair_transactions`) and settlements (direct `settlements` query, no new view needed — a settlement is already inherently pairwise) merged and sorted newest first. Settlements are designed in now even though empty until Settle up ships. Settled-but-has-history still shows the full list below the summary, not hidden.
+- **Provider scope:** `PersonDetailProvider` is created fresh per screen (not app-wide), loads once, pull-to-refresh, no revision-counter listening — it's a short-lived screen, discarded on navigating back.
+- **Actions:** Settle up (always visible when something is owed either way; navigates nowhere yet — shows a "Coming soon" Snackbar until that screen exists) and Remind (opens the OS share sheet with pre-filled text via `share_plus`; there's no phone/email stored for a person — they're just a name, not an account — so the user picks WhatsApp/SMS/email themselves). Both hidden when net is 0 (nothing to settle or remind about).
+- **Rows are read-only** (Transaction detail still doesn't exist — same as Activity).
+- **Entry points changed:** Home rows and People rows both now navigate here on tap. People's tap-to-rename/delete moved to a trailing `⋮` menu (`PersonMenuButton`, reused on Person detail's app bar too) — extracted the confirm-delete logic out of `PersonSheet` into a shared `confirmAndDeletePerson()` so all three entry points (People's old sheet, the new menu, Person detail) share one delete path.
+- **Route:** `/person`, full screen (no bottom nav), same convention as `/expense` and `/settings`. The friend's id and name are passed via `extra` (`PersonRef`), not re-queried — every entry point already has them from the row that was tapped.
+- No new unit test: the hard money math now lives in the SQL view, not a pure Dart function: the Dart-side work is just merging and sorting two already-correct lists, which doesn't carry the same silent-wrong-number risk the previous two test exceptions (split math, balance summary) were guarding against.
+
+Files added: `lib/features/person_detail/{models/{person_ref,history_entry}.dart, repositories/person_detail_repository.dart, providers/person_detail_provider.dart, utils/{person_detail_error_messages,remind_message}.dart, views/{person_detail_screen.dart, widgets/{person_summary_card,person_detail_actions,history_tile,person_detail_empty_state,person_detail_load_error}.dart}}`, `lib/features/people/views/widgets/person_menu_button.dart`.
+
+Edited: `docs/supabase_setup.sql` (new `pair_transactions` view — **run this in the Supabase SQL editor before testing**, see manual steps below), `pubspec.yaml` (added `share_plus`), `lib/core/router/app_router.dart` (`/person` route), `lib/features/home/views/home_screen.dart` (rows navigate to Person detail), `lib/features/balances/views/widgets/{friend_balance_row,balance_section}.dart` (added `onTap`), `lib/features/people/views/people_screen.dart` (tap navigates instead of opening the sheet), `lib/features/people/views/widgets/{person_tile,person_sheet}.dart` (menu button, extracted delete helper).
+
+`flutter analyze` is clean. `flutter test` passes all 28 existing tests (no new ones, by decision above). **Not yet manually tested on a device** — needs the SQL migration run first; see manual testing steps below.
+
 ## Next step
 
-Person detail (pairwise balances and history), then Settle up.
+Finish Feature 6's manual testing (steps below), then Settle up.
 
 ## What's left (not started)
 
 From `docs/PROJECT_CONTEXT.md` section 8:
 - Transaction detail screen (splits breakdown, hero transition) — only the minimal Activity list and edit/delete exist.
-- Person detail: pairwise balances from `pair_balances_named`, and a transaction history filtered to that person. Pairs from the Home list should link here when they become tappable.
-- Settle up screen (insert into `settlements`, with partial payments).
+- Settle up screen (insert into `settlements`, with partial payments). Person detail's Settle up button is already in place with a "Coming soon" placeholder, ready to wire up.
 - Simplify-debts screen (port the greedy algorithm from `PROJECT_CONTEXT.md` section 5 to Dart) — optional/later.
 
 Also open, not yet decided or built:

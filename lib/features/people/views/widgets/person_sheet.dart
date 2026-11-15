@@ -18,6 +18,39 @@ Future<void> showPersonSheet(BuildContext context, {Person? person}) {
   );
 }
 
+/// Confirm dialog + delete, shared by the People row's menu, this sheet, and
+/// Person detail's app bar menu. Returns true if the person was deleted (a
+/// person with history is rejected by the DB; PeopleProvider shows the
+/// friendly Snackbar for that).
+Future<bool> confirmAndDeletePerson(BuildContext context, Person person) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text('Delete ${person.name}?'),
+      content: const Text('This cannot be undone.'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, true),
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(dialogContext).colorScheme.error,
+          ),
+          child: const Text('Delete'),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return false;
+
+  final people = context.read<PeopleProvider>();
+  final ok = await people.delete(person);
+  if (ok) HapticFeedback.mediumImpact();
+  return ok;
+}
+
 class PersonSheet extends StatefulWidget {
   const PersonSheet({super.key, this.person});
 
@@ -69,32 +102,7 @@ class _PersonSheetState extends State<PersonSheet> {
   }
 
   Future<void> _delete() async {
-    final person = widget.person!;
-    final people = context.read<PeopleProvider>();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('Delete ${person.name}?'),
-        content: const Text('This cannot be undone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(dialogContext).colorScheme.error,
-            ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-
-    final ok = await people.delete(person);
-    if (ok) HapticFeedback.mediumImpact();
+    final ok = await confirmAndDeletePerson(context, widget.person!);
     if (ok && mounted) Navigator.pop(context);
   }
 

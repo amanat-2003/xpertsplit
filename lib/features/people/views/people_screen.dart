@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/router/app_router.dart';
+import '../../../core/utils/app_logger.dart';
 import '../../../core/widgets/tap_scale.dart';
+import '../../person_detail/models/person_ref.dart';
 import '../providers/people_provider.dart';
 import '../../../core/widgets/list_shimmer.dart';
 import 'widgets/person_sheet.dart';
@@ -78,10 +82,19 @@ class PeopleScreen extends StatelessWidget {
                                 PersonTile(
                                   key: ValueKey(people.people[i].id),
                                   person: people.people[i],
-                                  onTap: () => showPersonSheet(
-                                    context,
-                                    person: people.people[i],
-                                  ),
+                                  onTap: () {
+                                    final person = people.people[i];
+                                    appLogger.logBlue(
+                                      'People: tapped ${person.name}',
+                                    );
+                                    context.push(
+                                      AppRoutes.person,
+                                      extra: PersonRef(
+                                        id: person.id,
+                                        name: person.name,
+                                      ),
+                                    );
+                                  },
                                 ),
                               ],
                             ],

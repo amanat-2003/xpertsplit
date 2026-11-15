@@ -12,11 +12,13 @@ class BalanceSection extends StatelessWidget {
     required this.title,
     required this.balances,
     required this.theyOweYou,
+    required this.onTapFriend,
   });
 
   final String title;
   final List<FriendBalance> balances;
   final bool theyOweYou;
+  final void Function(FriendBalance) onTapFriend;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +53,7 @@ class BalanceSection extends StatelessWidget {
                   key: ValueKey(balances[i].personId),
                   balance: balances[i],
                   theyOweYou: theyOweYou,
+                  onTap: () => onTapFriend(balances[i]),
                 ),
               ],
             ],

@@ -186,7 +186,7 @@ States handled:
 
 `flutter analyze` is clean. `flutter test` passes all 28 tests, including the 4 new balance summary cases. Device tested: light and dark themes, text scale up to 2x, live reloads after save/delete, pull-to-refresh, empty states, and all semantic labels.
 
-## Feature 6: Person detail — built, needs manual testing
+## Feature 6: Person detail — built, manually tested, and committed
 
 One friend's pairwise balance with you plus the full shared history (expenses and, once it exists, settlements), reached by tapping a friend row on Home or People.
 
@@ -204,13 +204,34 @@ Decisions (settled in a grilling session, full detail in git history):
 
 Files added: `lib/features/person_detail/{models/{person_ref,history_entry}.dart, repositories/person_detail_repository.dart, providers/person_detail_provider.dart, utils/{person_detail_error_messages,remind_message}.dart, views/{person_detail_screen.dart, widgets/{person_summary_card,person_detail_actions,history_tile,person_detail_empty_state,person_detail_load_error}.dart}}`, `lib/features/people/views/widgets/person_menu_button.dart`.
 
-Edited: `docs/supabase_setup.sql` (new `pair_transactions` view — **run this in the Supabase SQL editor before testing**, see manual steps below), `pubspec.yaml` (added `share_plus`), `lib/core/router/app_router.dart` (`/person` route), `lib/features/home/views/home_screen.dart` (rows navigate to Person detail), `lib/features/balances/views/widgets/{friend_balance_row,balance_section}.dart` (added `onTap`), `lib/features/people/views/people_screen.dart` (tap navigates instead of opening the sheet), `lib/features/people/views/widgets/{person_tile,person_sheet}.dart` (menu button, extracted delete helper).
+Edited: `docs/supabase_setup.sql` (new `pair_transactions` view), `pubspec.yaml` (added `share_plus`), `lib/core/router/app_router.dart` (`/person` route), `lib/features/home/views/home_screen.dart` (rows navigate to Person detail), `lib/features/balances/views/widgets/{friend_balance_row,balance_section}.dart` (added `onTap`), `lib/features/people/views/people_screen.dart` (tap navigates instead of opening the sheet), `lib/features/people/views/widgets/{person_tile,person_sheet}.dart` (menu button, extracted delete helper).
 
-`flutter analyze` is clean. `flutter test` passes all 28 existing tests (no new ones, by decision above). **Not yet manually tested on a device** — needs the SQL migration run first; see manual testing steps below.
+### Manual test results (real device, real Supabase project)
+
+All tested and passed:
+- `pair_transactions` view created and schema cache reloaded.
+- Navigate from Home balance row → Person detail screen loads correctly with pairwise balance and full history.
+- Navigate from People row → same screen loads correctly.
+- Summary card shows correct direction ("owes you" in green when friend owes; "you owe" in red when you owe).
+- History rows show correct pairwise amounts and direction for each transaction.
+- Remind button opens OS share sheet with correct pre-filled direction-aware text.
+- Settle up button shows "Coming soon" Snackbar (placeholder).
+- `⋮` menu on both People rows and Person detail app bar: Rename and Delete work.
+- Refresh pulls latest balance and history.
+- Empty state shows correctly for friends with no shared history.
+- Pull-to-refresh works (does not auto-refresh while open — by design).
+- All logs present: navigation, repository fetches, provider load/error, Remind/Settle up/menu actions.
+- Light and dark themes both render correctly.
+
+### Fix applied during testing
+
+**Sign-flip bug in summary card:** Initially, summary card showed "You owe Dhruv Goyal −₹499.40" (red) while history rows correctly showed "owes you ₹499.40" (green). Root cause: `PersonDetailProvider._netFrom(pair)` compared `pair.creditorId == userId` where `userId` was the raw Supabase **auth** user id, but `creditorId` was the **people-table** id (different UUID namespace). Fix: pass the resolved `result.selfId` to `_netFrom` and compare against it instead of `userId`, matching the correct pattern already used in `BalancesProvider.load()`. Verified with `flutter analyze` (clean) and `flutter test` (all 28 pass).
+
+`flutter analyze` is clean. `flutter test` passes all 28 existing tests. Device testing confirms all features working correctly in light and dark modes.
 
 ## Next step
 
-Finish Feature 6's manual testing (steps below), then Settle up.
+Build the Settle up screen (insert into `settlements`, with partial payments). Person detail's Settle up button is already in place with a "Coming soon" placeholder, ready to wire up once that screen exists.
 
 ## What's left (not started)
 

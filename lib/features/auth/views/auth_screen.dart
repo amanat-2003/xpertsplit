@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import '../../../core/router/app_router.dart';
 import '../providers/auth_provider.dart';
 import '../utils/auth_validators.dart';
+import 'widgets/auth_header.dart';
+import 'widgets/auth_mode_toggle.dart';
 import 'widgets/auth_text_field.dart';
 import 'widgets/password_field.dart';
 import 'widgets/submit_button.dart';
@@ -56,86 +58,90 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      _isSignUp ? 'Create account' : 'Welcome back',
-                      style: textTheme.displaySmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _isSignUp
-                          ? 'Sign up to start splitting expenses'
-                          : 'Sign in to continue',
-                      style: textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: 32),
-                    if (_isSignUp) ...[
-                      AuthTextField(
-                        controller: _nameController,
-                        label: 'Name',
-                        validator: AuthValidators.name,
-                        keyboardType: TextInputType.name,
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    AuthTextField(
-                      controller: _emailController,
-                      label: 'Email',
-                      validator: AuthValidators.email,
-                      keyboardType: TextInputType.emailAddress,
-                    ),
-                    const SizedBox(height: 16),
-                    PasswordField(
-                      controller: _passwordController,
-                      onSubmitted: _submit,
-                    ),
-                    if (!_isSignUp)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton(
-                          onPressed: () => context.push(
-                            AppRoutes.resetPassword,
-                            extra: _emailController.text.trim(),
+      body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AuthHeader(
+              title: _isSignUp ? 'Create account' : 'Welcome back',
+              subtitle: _isSignUp
+                  ? 'Sign up to start splitting expenses'
+                  : 'Sign in to continue',
+            ),
+            SafeArea(
+              top: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          AuthModeToggle(
+                            isSignUp: _isSignUp,
+                            onChanged: (value) =>
+                                setState(() => _isSignUp = value),
                           ),
-                          child: const Text('Forgot password?'),
-                        ),
-                      )
-                    else
-                      const SizedBox(height: 16),
-                    const SizedBox(height: 8),
-                    SubmitButton(
-                      label: _isSignUp ? 'Sign up' : 'Sign in',
-                      onPressed: _submit,
-                    ),
-                    const SizedBox(height: 16),
-                    TextButton(
-                      onPressed: () => setState(() => _isSignUp = !_isSignUp),
-                      child: Text(
-                        _isSignUp
-                            ? 'Already have an account? Sign in'
-                            : 'New here? Create an account',
+                          const SizedBox(height: 24),
+                          // Name field slides in and out instead of popping.
+                          AnimatedSize(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            alignment: Alignment.topCenter,
+                            child: _isSignUp
+                                ? Padding(
+                                    padding: const EdgeInsets.only(bottom: 16),
+                                    child: AuthTextField(
+                                      controller: _nameController,
+                                      label: 'Name',
+                                      validator: AuthValidators.name,
+                                      keyboardType: TextInputType.name,
+                                    ),
+                                  )
+                                : const SizedBox(width: double.infinity),
+                          ),
+                          AuthTextField(
+                            controller: _emailController,
+                            label: 'Email',
+                            validator: AuthValidators.email,
+                            keyboardType: TextInputType.emailAddress,
+                          ),
+                          const SizedBox(height: 16),
+                          PasswordField(
+                            controller: _passwordController,
+                            onSubmitted: _submit,
+                          ),
+                          if (!_isSignUp)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: () => context.push(
+                                  AppRoutes.resetPassword,
+                                  extra: _emailController.text.trim(),
+                                ),
+                                child: const Text('Forgot password?'),
+                              ),
+                            )
+                          else
+                            const SizedBox(height: 16),
+                          const SizedBox(height: 8),
+                          SubmitButton(
+                            label: _isSignUp ? 'Create account' : 'Sign in',
+                            onPressed: _submit,
+                          ),
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

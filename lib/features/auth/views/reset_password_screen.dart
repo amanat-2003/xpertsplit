@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../../core/utils/app_logger.dart';
 import '../providers/auth_provider.dart';
 import '../utils/auth_validators.dart';
+import 'widgets/auth_header.dart';
 import 'widgets/auth_text_field.dart';
 import 'widgets/password_field.dart';
 import 'widgets/submit_button.dart';
@@ -91,89 +92,91 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
     return Scaffold(
-      appBar: AppBar(),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Reset password',
-                      style: textTheme.displaySmall?.copyWith(
-                        fontWeight: FontWeight.w800,
+      body: SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AuthHeader(
+              showBack: true,
+              title: 'Reset password',
+              subtitle: _codeSent
+                  ? 'Enter the code we emailed you and a new password'
+                  : 'We will email you an 8-digit code',
+            ),
+            SafeArea(
+              top: false,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                    child: Form(
+                      key: _formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          AuthTextField(
+                            controller: _emailController,
+                            label: 'Email',
+                            validator: AuthValidators.email,
+                            keyboardType: TextInputType.emailAddress,
+                            enabled: !_codeSent,
+                          ),
+                          const SizedBox(height: 16),
+                          if (!_codeSent)
+                            SubmitButton(
+                              label: 'Send code',
+                              onPressed: _sendCode,
+                            )
+                          else ...[
+                            AuthTextField(
+                              controller: _codeController,
+                              label: '8-digit code',
+                              validator: AuthValidators.code,
+                              keyboardType: TextInputType.number,
+                              maxLength: AuthValidators.codeLength,
+                            ),
+                            const SizedBox(height: 16),
+                            PasswordField(
+                              controller: _passwordController,
+                              label: 'New password',
+                              onSubmitted: _resetPassword,
+                            ),
+                            const SizedBox(height: 24),
+                            SubmitButton(
+                              label: 'Reset password',
+                              onPressed: _resetPassword,
+                            ),
+                            const SizedBox(height: 8),
+                            TextButton(
+                              onPressed: _secondsLeft > 0 ? null : _sendCode,
+                              child: Text(
+                                _secondsLeft > 0
+                                    ? 'Resend code in ${_secondsLeft}s'
+                                    : 'Resend code',
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                _resendTimer?.cancel();
+                                setState(() {
+                                  _codeSent = false;
+                                  _secondsLeft = 0;
+                                });
+                              },
+                              child: const Text('Change email'),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      _codeSent
-                          ? 'Enter the code we emailed you and a new password'
-                          : 'We will email you an 8-digit code',
-                      style: textTheme.bodyLarge,
-                    ),
-                    const SizedBox(height: 32),
-                    AuthTextField(
-                      controller: _emailController,
-                      label: 'Email',
-                      validator: AuthValidators.email,
-                      keyboardType: TextInputType.emailAddress,
-                      enabled: !_codeSent,
-                    ),
-                    const SizedBox(height: 16),
-                    if (!_codeSent)
-                      SubmitButton(label: 'Send code', onPressed: _sendCode)
-                    else ...[
-                      AuthTextField(
-                        controller: _codeController,
-                        label: '8-digit code',
-                        validator: AuthValidators.code,
-                        keyboardType: TextInputType.number,
-                        maxLength: AuthValidators.codeLength,
-                      ),
-                      const SizedBox(height: 16),
-                      PasswordField(
-                        controller: _passwordController,
-                        label: 'New password',
-                        onSubmitted: _resetPassword,
-                      ),
-                      const SizedBox(height: 24),
-                      SubmitButton(
-                        label: 'Reset password',
-                        onPressed: _resetPassword,
-                      ),
-                      const SizedBox(height: 8),
-                      TextButton(
-                        onPressed: _secondsLeft > 0 ? null : _sendCode,
-                        child: Text(
-                          _secondsLeft > 0
-                              ? 'Resend code in ${_secondsLeft}s'
-                              : 'Resend code',
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          _resendTimer?.cancel();
-                          setState(() {
-                            _codeSent = false;
-                            _secondsLeft = 0;
-                          });
-                        },
-                        child: const Text('Change email'),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

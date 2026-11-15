@@ -14,14 +14,36 @@ class AppMessenger {
   static void _show(String message, {required bool isError}) {
     final messenger = key.currentState;
     if (messenger == null) return;
-    final scheme = Theme.of(key.currentContext!).colorScheme;
+    final theme = Theme.of(key.currentContext!);
+    final scheme = theme.colorScheme;
+    final background = isError ? scheme.errorContainer : scheme.inverseSurface;
+    final foreground = isError
+        ? scheme.onErrorContainer
+        : scheme.onInverseSurface;
+
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: isError ? scheme.error : null,
+          backgroundColor: background,
+          content: Row(
+            children: [
+              Icon(
+                isError ? Icons.error_outline : Icons.info_outline,
+                color: foreground,
+                size: 22,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  message,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: foreground,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       );
   }

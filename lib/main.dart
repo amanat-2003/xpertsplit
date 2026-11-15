@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app.dart';
 import 'core/config/env.dart';
+import 'core/providers/theme_mode_provider.dart';
 import 'core/utils/app_logger.dart';
 
 Future<void> main() async {
@@ -26,5 +27,7 @@ Future<void> main() async {
     '${Supabase.instance.client.auth.currentSession != null}',
   );
 
-  runApp(const XpertSplitApp());
+  final themeModeProvider = await ThemeModeProvider.load();
+
+  runApp(XpertSplitApp(themeModeProvider: themeModeProvider));
 }

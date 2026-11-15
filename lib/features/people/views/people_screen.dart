@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/widgets/tap_scale.dart';
 import '../providers/people_provider.dart';
 import 'widgets/people_list_shimmer.dart';
 import 'widgets/person_sheet.dart';
@@ -12,48 +13,95 @@ class PeopleScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // HomeShell extends its body under the frosted nav bar, but this inner
+    // Scaffold only avoids the system inset, so lift the button by the bar's
+    // height ourselves.
+    final media = MediaQuery.of(context);
+    final navBarHeight = (media.padding.bottom - media.viewPadding.bottom)
+        .clamp(0.0, double.infinity);
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'People',
-          style: TextStyle(fontWeight: FontWeight.w800),
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(bottom: navBarHeight),
+        child: TapScale(
+          child: FloatingActionButton.extended(
+            onPressed: () {
+              HapticFeedback.lightImpact();
+              showPersonSheet(context);
+            },
+            icon: const Icon(Icons.person_add_alt_1),
+            label: const Text('Add'),
+          ),
         ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          HapticFeedback.lightImpact();
-          showPersonSheet(context);
-        },
-        icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('Add'),
       ),
       body: Consumer<PeopleProvider>(
         builder: (context, people, _) {
-          switch (people.status) {
-            case PeopleStatus.idle:
-            case PeopleStatus.loading:
-              return const PeopleListShimmer();
-            case PeopleStatus.error:
-              return _LoadError(onRetry: people.load);
-            case PeopleStatus.loaded:
-              return RefreshIndicator(
-                onRefresh: people.load,
-                child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  // Space so the FAB never covers the last row.
-                  padding: const EdgeInsets.only(bottom: 96),
-                  children: [
-                    for (final person in people.people)
-                      PersonTile(
-                        key: ValueKey(person.id),
-                        person: person,
-                        onTap: () => showPersonSheet(context, person: person),
+          // Same compact title in every state.
+          final slivers = <Widget>[
+            SliverAppBar(
+              floating: true,
+              toolbarHeight: 72,
+              titleSpacing: 20,
+              title: Text(
+                'People',
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+            ),
+            switch (people.status) {
+              PeopleStatus.idle || PeopleStatus.loading =>
+                const SliverToBoxAdapter(child: PeopleListShimmer()),
+              PeopleStatus.error => SliverFillRemaining(
+                hasScrollBody: false,
+                child: _LoadError(onRetry: people.load),
+              ),
+              PeopleStatus.loaded => SliverPadding(
+                // Bottom space so the FAB and nav bar never cover the last row.
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 120),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    children: [
+                      // Card height animates when people are added or removed.
+                      AnimatedSize(
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeOutCubic,
+                        alignment: Alignment.topCenter,
+                        child: Card(
+                          child: Column(
+                            children: [
+                              for (
+                                var i = 0;
+                                i < people.people.length;
+                                i++
+                              ) ...[
+                                if (i > 0) const Divider(indent: 76),
+                                PersonTile(
+                                  key: ValueKey(people.people[i].id),
+                                  person: people.people[i],
+                                  onTap: () => showPersonSheet(
+                                    context,
+                                    person: people.people[i],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
                       ),
-                    if (people.people.length <= 1) const _EmptyPrompt(),
-                  ],
+                      if (people.people.length <= 1) const _EmptyPrompt(),
+                    ],
+                  ),
                 ),
-              );
-          }
+              ),
+            },
+          ];
+
+          return RefreshIndicator(
+            onRefresh: people.load,
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: slivers,
+            ),
+          );
         },
       ),
     );
@@ -65,12 +113,30 @@ class _EmptyPrompt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.all(32),
-      child: Text(
-        'Add your first friend',
-        textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 18),
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 40, 16, 0),
+      child: Column(
+        children: [
+          CircleAvatar(
+            radius: 36,
+            backgroundColor: scheme.secondaryContainer,
+            foregroundColor: scheme.onSecondaryContainer,
+            child: const Icon(Icons.group_add_outlined, size: 32),
+          ),
+          const SizedBox(height: 20),
+          Text('Add your first friend', style: theme.textTheme.titleLarge),
+          const SizedBox(height: 6),
+          Text(
+            'Tap Add to start splitting expenses with someone.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -83,13 +149,22 @@ class _LoadError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.all(32),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text("Couldn't load people"),
-          const SizedBox(height: 12),
-          FilledButton(onPressed: onRetry, child: const Text('Retry')),
+          Icon(Icons.cloud_off_outlined, size: 48, color: scheme.outline),
+          const SizedBox(height: 16),
+          Text("Couldn't load people", style: theme.textTheme.titleMedium),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: 160,
+            child: FilledButton(onPressed: onRetry, child: const Text('Retry')),
+          ),
         ],
       ),
     );

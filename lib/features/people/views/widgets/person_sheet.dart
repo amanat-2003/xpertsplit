@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/widgets/loading_button.dart';
 import '../../models/person.dart';
 import '../../providers/people_provider.dart';
 import '../../utils/person_name.dart';
@@ -81,6 +82,9 @@ class _PersonSheetState extends State<PersonSheet> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, true),
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(dialogContext).colorScheme.error,
+            ),
             child: const Text('Delete'),
           ),
         ],
@@ -95,7 +99,8 @@ class _PersonSheetState extends State<PersonSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return Padding(
       // Lifts the sheet above the keyboard.
@@ -109,13 +114,33 @@ class _PersonSheetState extends State<PersonSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            _isEdit ? 'Edit person' : 'Add person',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
+          Selector<PeopleProvider, bool>(
+            selector: (_, people) => people.isSaving,
+            builder: (context, isSaving, _) => Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _isEdit ? 'Edit person' : 'Add person',
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                ),
+                // Delete lives up here, away from Save, so it is hard to mis-tap.
+                if (_isEdit)
+                  IconButton(
+                    tooltip: 'Delete ${widget.person!.name}',
+                    onPressed: isSaving ? null : _delete,
+                    icon: const Icon(Icons.delete_outline),
+                    color: scheme.error,
+                    style: IconButton.styleFrom(
+                      backgroundColor: scheme.errorContainer.withValues(
+                        alpha: 0.5,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           TextField(
             controller: _controller,
             autofocus: true,
@@ -131,31 +156,10 @@ class _PersonSheetState extends State<PersonSheet> {
           const SizedBox(height: 8),
           Selector<PeopleProvider, bool>(
             selector: (_, people) => people.isSaving,
-            builder: (context, isSaving, _) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  height: 52,
-                  child: FilledButton(
-                    onPressed: isSaving ? null : _save,
-                    child: isSaving
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2.5),
-                          )
-                        : const Text('Save'),
-                  ),
-                ),
-                if (_isEdit) ...[
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: isSaving ? null : _delete,
-                    style: TextButton.styleFrom(foregroundColor: scheme.error),
-                    child: const Text('Delete'),
-                  ),
-                ],
-              ],
+            builder: (context, isSaving, _) => LoadingButton(
+              label: 'Save',
+              onPressed: _save,
+              isLoading: isSaving,
             ),
           ),
         ],

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'core/providers/theme_mode_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/app_messenger.dart';
@@ -11,7 +13,10 @@ import 'features/people/providers/people_provider.dart';
 import 'features/people/repositories/people_repository.dart';
 
 class XpertSplitApp extends StatefulWidget {
-  const XpertSplitApp({super.key});
+  const XpertSplitApp({super.key, required this.themeModeProvider});
+
+  /// Loaded in main() so the saved theme is applied from the first frame.
+  final ThemeModeProvider themeModeProvider;
 
   @override
   State<XpertSplitApp> createState() => _XpertSplitAppState();
@@ -26,6 +31,7 @@ class _XpertSplitAppState extends State<XpertSplitApp> {
   void dispose() {
     _router.dispose();
     _auth.dispose();
+    widget.themeModeProvider.dispose();
     super.dispose();
   }
 
@@ -34,17 +40,32 @@ class _XpertSplitAppState extends State<XpertSplitApp> {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider<AuthProvider>.value(value: _auth),
+        ChangeNotifierProvider<ThemeModeProvider>.value(
+          value: widget.themeModeProvider,
+        ),
         // Loads the people list on sign-in and clears it on sign-out.
         ChangeNotifierProxyProvider<AuthProvider, PeopleProvider>(
           create: (_) => PeopleProvider(PeopleRepository()),
           update: (_, auth, people) => people!..onUserChanged(auth.user?.id),
         ),
       ],
-      child: MaterialApp.router(
-        title: 'XpertSplit',
-        theme: AppTheme.light(),
-        scaffoldMessengerKey: AppMessenger.key,
-        routerConfig: _router,
+      // Only the MaterialApp rebuilds when the theme choice changes.
+      child: Selector<ThemeModeProvider, ThemeMode>(
+        selector: (_, theme) => theme.mode,
+        builder: (context, mode, _) => MaterialApp.router(
+          title: 'XpertSplit',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
+          themeMode: mode,
+          scaffoldMessengerKey: AppMessenger.key,
+          routerConfig: _router,
+          // Status bar and nav bar icons follow the active theme.
+          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value: AppTheme.overlayStyleFor(Theme.of(context).brightness),
+            child: child!,
+          ),
+        ),
       ),
     );
   }

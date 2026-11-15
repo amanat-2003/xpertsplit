@@ -6,7 +6,7 @@ Read this first in a new chat, along with `docs/PROJECT_CONTEXT.md` and `docs/su
 
 - Database: already set up in Supabase, schema unchanged from `docs/supabase_setup.sql`. No schema changes have been made or are pending.
 - Stack decided: Flutter, Supabase (`supabase_flutter`), **Provider** (not Riverpod), `go_router`, feature-first structure. See `.agents/AI_GUIDELINES.md` for the full coding rules (permissions, isolates, structure, style).
-- Git: a real repo. The auth feature and the fixes from manual testing are both committed (`feat: add email/password auth with forgot-password reset flow`, then `fix: correct reset-password race, error mapping, and OTP length after live Supabase testing`).
+- Git: a real repo. Auth, the fixes from manual testing, and People are all committed (`feat: add email/password auth with forgot-password reset flow`, `fix: correct reset-password race, error mapping, and OTP length after live Supabase testing`, then `feat: add People feature (list, add, rename, delete) with bottom-nav shell`).
 
 ## Feature 1: Authentication — built and manually verified end-to-end
 
@@ -67,7 +67,7 @@ All of these were run and confirmed working from console logs:
 3. **Wrong OTP code length.** Assumed 6 digits; Supabase's actual recovery code is 8 digits. Fixed `AuthValidators.codeLength` and the reset screen's label/hint text.
 4. **Docs correction: SMTP template editing requires custom SMTP already on** — the default Supabase mailer's template can't be edited at all. `docs/SETUP_STEPS.md` documents Gmail SMTP setup (app password, host/port/username/password) and to wait ~1 minute after saving before testing (Supabase reloads its auth service, causing transient `504 context deadline exceeded`).
 
-## Feature 2: People — built and manually verified
+## Feature 2: People — built, manually verified and committed
 
 Decisions (from the planning/grilling session):
 - Bottom navigation shell (`StatefulShellRoute`) with two tabs: Home (placeholder) and People. More tabs later.
@@ -92,11 +92,11 @@ Files added: `features/people/{models/person.dart, repositories/people_repositor
 
 ## Next step
 
-Commit People (the user commits). After that: Home with real balances, then Add/Edit expense.
+Home with real balances, then Add/Edit expense.
 
 ## What's left (not started)
 
-(People, screen 3, is built, awaiting manual testing.)
+(People, screen 3, is built, manually tested and committed.)
 
 From `docs/PROJECT_CONTEXT.md` section 8, none of these are built yet:
 - Home: real balances (`person_balances` view), replacing the placeholder.

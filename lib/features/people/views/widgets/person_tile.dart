@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../core/widgets/person_avatar.dart';
+import '../../../../core/widgets/tap_scale.dart';
 import '../../models/person.dart';
 
-/// One row: initial avatar + name. "Me" gets a "You" badge and is not tappable.
+/// One row: avatar + name. "Me" gets a "You" badge and is not tappable.
 class PersonTile extends StatelessWidget {
   const PersonTile({super.key, required this.person, this.onTap});
 
@@ -11,28 +13,32 @@ class PersonTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final initial = person.name.characters.first.toUpperCase();
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
-    return ListTile(
+    final tile = ListTile(
       onTap: person.isSelf ? null : onTap,
-      leading: CircleAvatar(
-        backgroundColor: scheme.primaryContainer,
-        foregroundColor: scheme.onPrimaryContainer,
-        child: Text(initial),
-      ),
-      title: Text(
-        person.name,
-        style: const TextStyle(fontWeight: FontWeight.w600),
-      ),
+      minTileHeight: 68,
+      leading: PersonAvatar(name: person.name, colorKey: person.id),
+      title: Text(person.name, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: person.isSelf
-          ? Chip(
-              label: const Text('You'),
-              visualDensity: VisualDensity.compact,
-              backgroundColor: scheme.secondaryContainer,
-              side: BorderSide.none,
+          ? Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: scheme.tertiaryContainer,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                'You',
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: scheme.onTertiaryContainer,
+                ),
+              ),
             )
-          : null,
+          : Icon(Icons.chevron_right, color: scheme.outline),
     );
+
+    // "Me" is not tappable, so it gets no press effect.
+    return person.isSelf ? tile : TapScale(pressedScale: 0.98, child: tile);
   }
 }

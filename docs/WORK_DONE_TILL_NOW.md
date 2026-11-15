@@ -265,7 +265,7 @@ All tested and passed:
 - Home reloads after save and delete (no manual refresh needed).
 - Light and dark themes render correctly.
 
-## Feature 8: Expense detail — built, awaiting manual test
+## Feature 8: Expense detail — built, manually tested, and committed
 
 Read-only breakdown of one expense, opened by tapping an expense row in Activity (with a Hero into the header card) or in Person detail (plain push, plus a line reconciling that friend's slice with the total). Route `/expense/detail` (full screen), `extra` = `ExpenseDetailArgs`.
 
@@ -281,17 +281,38 @@ Files added: `lib/features/expense_detail/{models/expense_detail_args.dart, util
 
 Logs: `ExpenseDetail:` open (source, hero), edit tap, delete tap/cancel/result, "no longer exists" close; plus `PersonDetail:` expense row taps.
 
+`flutter analyze` is clean. `flutter test` passes all 43 tests (8 new). Device tested: all entry points work, Hero plays from Activity and skips from Person detail, position card shows correct direction and pairwise line, paid-by and split rows display correctly, edit updates in place, delete works from both detail screen and form, light and dark themes render correctly, text scale up to 2x with no overflow, reduce-motion disables Hero.
+
+### Manual test results (real device, real Supabase project)
+
+All tested and passed:
+- Open from Activity: Hero animates from the expense row into the header card, back reverses it smoothly.
+- Open from Person detail: plain push, no Hero; the pairwise line shows correctly (direction-aware, with colour matching the position card).
+- Header: reason, total, date, and plain-text link all display.
+- Position card: "You get back ₹X" (green) for single-payer, "You owe ₹X" (red) for expenses a friend paid, "not involved" (muted) for expenses you're not part of.
+- Paid by: single payer shown as one row, multiple payers in order (largest first).
+- Split rows: ordered correctly (you first, payers by amount, rest A–Z), each row shows paid, owes, and net with +/− and word ("get back", "owes", "settled"), colours are green and red with full semantic labels.
+- Edit: pencil opens the form, save returns to detail and updates all numbers in place.
+- Delete from detail: ⋮ → Delete shows confirm, delete succeeds and pops with "Expense deleted" Snackbar, Home and Activity refresh. Cancel keeps the screen open.
+- Delete from form while detail is underneath: form's Delete works, screen closes the detail on pop automatically (no frozen state).
+- Dark theme renders correctly, all colours remain readable.
+- Text scale 2x: no overflow in header, paid-by card or split rows.
+- Reduce-motion on: Hero is skipped (no animation on Activity tap), plain push works.
+
 ## Next step
 
-Manually test Feature 8, then commit. After that: the optional Simplify-debts screen.
+Build the optional Simplify-debts screen (greedy algorithm, "simplified" vs "direct" payment suggestions), or wrap up with a cross-feature import audit (move `PersonMenuButton` from `features/people` to `lib/core/widgets/`). The app is feature-complete for v1.
 
 ## What's left (not started)
 
-From `docs/PROJECT_CONTEXT.md` section 8:
-- Simplify-debts screen (port the greedy algorithm from `PROJECT_CONTEXT.md` section 5 to Dart) — optional/later.
+**Core feature (optional, v1 scope is complete):**
+- Simplify-debts screen (port the greedy algorithm from `PROJECT_CONTEXT.md` section 5 to Dart). Show "simplified" (fewest transfers) and "direct (pairwise)" payment suggestions, like Splitwise.
 
-Also open, not yet decided or built:
-- Receipt upload, offline cache, groups/categories — explicitly "later ideas" in `PROJECT_CONTEXT.md`, not scoped yet.
+**Code cleanup (optional):**
+- Cross-feature import audit: move `PersonMenuButton` from `features/people` to `lib/core/widgets/` (currently used on People rows and Person detail app bar).
+
+**Later ideas, explicitly out of v1 scope:**
+- Receipt upload, offline cache, groups/categories, multi-currency — as noted in `PROJECT_CONTEXT.md`, not scoped yet.
 
 Notes:
 - Android `INTERNET` permission: checked, already present in `android/app/src/main/AndroidManifest.xml` (the release/`main` manifest, not just debug). Nothing to do before release.

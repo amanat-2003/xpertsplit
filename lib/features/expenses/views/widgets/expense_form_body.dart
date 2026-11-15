@@ -170,36 +170,39 @@ class ExpenseFormBody extends StatelessWidget {
                                   const SizedBox(width: 12),
                                   Flexible(
                                     flex: 2,
-                                    child: Text.rich(
-                                      TextSpan(
-                                        children: [
-                                          if (row.paid > 0)
-                                            TextSpan(
-                                              text:
-                                                  'paid ${Money.format(row.paid)}',
-                                              style: TextStyle(
-                                                color: colors.owed,
+                                    child: SingleChildScrollView(
+                                      scrollDirection: Axis.horizontal,
+                                      reverse: true,
+                                      child: Text.rich(
+                                        TextSpan(
+                                          children: [
+                                            if (row.paid > 0)
+                                              TextSpan(
+                                                text:
+                                                    'paid ${Money.format(row.paid)}',
+                                                style: TextStyle(
+                                                  color: colors.owed,
+                                                ),
                                               ),
-                                            ),
-                                          if (row.paid > 0 && row.owed > 0)
-                                            TextSpan(
-                                              text: ' · ',
-                                              style: TextStyle(
-                                                color: scheme.onSurfaceVariant,
+                                            if (row.paid > 0 && row.owed > 0)
+                                              TextSpan(
+                                                text: ' · ',
+                                                style: TextStyle(
+                                                  color: scheme.onSurfaceVariant,
+                                                ),
                                               ),
-                                            ),
-                                          if (row.owed > 0)
-                                            TextSpan(
-                                              text:
-                                                  'owes ${Money.format(row.owed)}',
-                                              style: TextStyle(
-                                                color: colors.owe,
+                                            if (row.owed > 0)
+                                              TextSpan(
+                                                text:
+                                                    'owes ${Money.format(row.owed)}',
+                                                style: TextStyle(
+                                                  color: colors.owe,
+                                                ),
                                               ),
-                                            ),
-                                        ],
+                                          ],
+                                        ),
+                                        style: theme.textTheme.bodyMedium,
                                       ),
-                                      textAlign: TextAlign.end,
-                                      style: theme.textTheme.bodyMedium,
                                     ),
                                   ),
                                 ],

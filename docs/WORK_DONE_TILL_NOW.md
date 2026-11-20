@@ -13,7 +13,7 @@ Read this first in a new chat, along with `docs/PROJECT_CONTEXT.md` and `docs/su
 The old auth implementation plan was deleted once the feature shipped; this file and the code are now the source of truth. Manual Supabase/dashboard setup: `docs/SETUP_STEPS.md`. Build/run commands: `docs/debugging and build guide/BUILD_GUIDE.md`. Wireless device debugging: `docs/debugging and build guide/connect_device_wirelessly.md`.
 
 Decided scope (do not re-litigate without reason):
-- Email + password only. No phone, no anonymous, no social login, no email confirmation in v1.
+- Email + password only. No phone, no anonymous, no social login (not required by Apple/Google when no third-party login is offered). Email confirmation was off at first but is now ON, see "Email verification" below.
 - Minimum password length: 8.
 - Sign-up collects a name, stored in Supabase auth metadata, copied into the `people` table's `is_self` row by `ensureSelfPerson()` (idempotent, client-side, lives in `AuthRepository`).
 - One auth screen, sign-in/sign-up toggle, fields never cleared on toggle.
@@ -304,6 +304,58 @@ All tested and passed:
 - Home: collapsible "Settled up (N)" section below "You owe", hidden by default, open/closed state saved in `shared_preferences` (`home_settled_expanded`). Settled = shared at least one expense or settlement with you and net balance is 0 (never-transacted friends excluded). Sorted by name, rows tap through to Person detail. Shown below the "All settled up" empty state too; absent when there are none.
 - Data: `BalancesRepository.fetchInteractions()` (splits paged by 1000, settlements, people) + pure `settledFriends()` in `balances/models/settled_friends.dart` (unit tested). If this query fails, balances still show (yellow log).
 - Settings: Developer card (`settings/views/widgets/developer_card.dart`) with name, tagline, Chandigarh, GitHub/LinkedIn/Instagram/Portfolio/Feedback-email chips, app version. New deps: `url_launcher`, `package_info_plus`; Android `<queries>` for https and mailto.
+
+## Email verification at sign-up (store-release prep) — built, awaiting manual test on device
+
+**Decisions (grilling session for public Play Store / App Store release):**
+- Sign-up emails an 8-digit code (`verifyOTP(type: signup)`), same pattern as Forgot password, no deep link. User is signed in only after entering it.
+- Signing in with an unverified account does not error: app resends a code automatically and opens the verify screen.
+- Resend has a 60-second cooldown (timer starts when screen opens, since a code was just sent).
+- Sign-up with already-registered email: with confirmation on, Supabase returns a fake user with empty `identities`; repository detects and shows "This email is already registered".
+- SMTP: new app-only Gmail account for now; buy domain and move to Resend before public launch. Supabase email rate limit set to 20/hour to stay under Gmail's ~500/day cap.
+- Email OTP expiration set to 600 seconds (10 minutes) to make old codes expire sooner.
+- No Google/Apple sign-in, no change-password / change-email, no CAPTCHA in v1.
+- Rate limits verified: token verification 30 per 5 min per IP (blocks code guessing), sign-up/sign-in 30 per 5 min per IP (blocks brute-force).
+
+**Code changes:**
+- New `features/auth/views/verify_email_screen.dart`: code entry screen, 60s resend timer, back button support.
+- Route `/verify-email` added to router (counts as auth route in guard, so unauthenticated users can access it).
+- `AuthRepository`: added `verifySignUpCode(email, code)` and `resendSignUpCode(email)`.
+- `AuthProvider`: `signUp()` and `signIn()` now return `AuthStep` enum (`done`, `needsVerification`, `failed`). Added `verifySignUp()` and `resendSignUpCode()` methods.
+- `AuthScreen`: detects `AuthStep.needsVerification` and pushes `/verify-email` with email as extra.
+- Console logs: `AuthRepository:`, `AuthProvider:`, `AuthScreen:`, `VerifyEmailScreen:` prefixes. Codes never logged.
+- `flutter analyze` clean, all 48 tests pass.
+
+**Setup required in Supabase (manual, done by user):**
+1. Turn **on** "Confirm email" under Authentication → Sign In / Providers.
+2. Edit "Confirm signup" template under Authentication → Email Templates: `<p>Your code is: <strong>{{ .Token }}</strong></p>`.
+3. Set "Email OTP expiration" to 600 seconds (10 min) under Authentication → Sign In / Providers → Email.
+4. Set "Rate limit for sending emails" to 20/hour under Authentication → Rate Limits.
+5. Switch SMTP to new app-only Gmail account with its own app password (optional for testing, required before launch).
+
+**Manual test checklist (to do on real device):**
+1. Sign up → verify screen opens → enter 8-digit code from email → land on Home with "Me" row created.
+2. Wrong code → "Invalid or expired code" Snackbar, stay on screen.
+3. Resend button disabled during 60s countdown, then enabled.
+4. Close app during sign-up before entering code → reopen → sign in with same email/password → verify screen opens with auto-resent code → new code works.
+5. Sign up again with already-registered email → see "This email is already registered. Try signing in" → no verify screen.
+6. Fewer than 8 digits in code → inline validation error.
+7. Forgot password flow still works end-to-end.
+
+## What's left (not started)
+
+**Blocking public release (must do before launch):**
+1. **Delete account** in Settings: password confirmation → Supabase Edge Function. Both stores require an in-app delete option.
+2. **Privacy policy and account-deletion pages** on GitHub Pages. Both stores require public URLs.
+3. **Domain + email provider:** buy a domain (~₹700–1,000/year) and move SMTP from Gmail to Resend free tier (3,000 emails/month). Setup before the public launch only.
+
+**Non-blocking (do before launch, but not store-required):**
+4. **Keep-alive ping:** set up cron-job.org to ping the project every 2 days. Keeps the free tier from pausing after inactivity.
+5. **Weekly backup:** add a GitHub Actions workflow (`pg_dump` to a private repo). Protects data on the free tier (which has no automatic backups).
+
+**Optional later (v1 scope is complete with Delete + Privacy pages):**
+- Simplify-debts screen (greedy algorithm for fewest payment transfers).
+- Cross-feature import audit (move `PersonMenuButton` to `lib/core/widgets/`).
 
 ## Next step
 

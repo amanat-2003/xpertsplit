@@ -2,14 +2,8 @@ import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../repositories/auth_repository.dart';
-
 /// Turns any error into a short message that is safe to show the user.
 String authErrorMessage(Object error) {
-  if (error is EmailConfirmationRequiredException) {
-    return 'Email confirmation is still ON in Supabase. '
-        'Turn it off (see docs/SETUP_STEPS.md).';
-  }
   if (error is SocketException) {
     return 'No internet connection';
   }

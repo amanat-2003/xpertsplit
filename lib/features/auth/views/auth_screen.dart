@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/router/app_router.dart';
+import '../../../core/utils/app_logger.dart';
 import '../providers/auth_provider.dart';
 import '../utils/auth_validators.dart';
 import 'widgets/auth_header.dart';
@@ -44,16 +45,19 @@ class _AuthScreenState extends State<AuthScreen> {
     final auth = context.read<AuthProvider>();
     final email = _emailController.text.trim();
     final password = _passwordController.text;
-    if (_isSignUp) {
-      await auth.signUp(
-        name: _nameController.text.trim(),
-        email: email,
-        password: password,
-      );
-    } else {
-      await auth.signIn(email: email, password: password);
+    final step = _isSignUp
+        ? await auth.signUp(
+            name: _nameController.text.trim(),
+            email: email,
+            password: password,
+          )
+        : await auth.signIn(email: email, password: password);
+    if (!mounted) return;
+    // AuthStep.done: the router moves to Home by itself.
+    if (step == AuthStep.needsVerification) {
+      appLogger.logOrange('AuthScreen: -> verify email ($email)');
+      context.push(AppRoutes.verifyEmail, extra: email);
     }
-    // On success the router moves to Home by itself.
   }
 
   @override

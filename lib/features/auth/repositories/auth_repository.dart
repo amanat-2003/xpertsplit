@@ -3,7 +3,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/utils/app_logger.dart';
 import '../models/app_user.dart';
 
-/// Thrown when sign-up gives no session, i.e. "Confirm email" is still on.
+/// Thrown when sign-up gives no session: "Confirm email" is on, so the user
+/// must enter the emailed code before they are signed in. An expected outcome,
+/// not a failure.
 class EmailConfirmationRequiredException implements Exception {
   const EmailConfirmationRequiredException();
 }
@@ -39,11 +41,42 @@ class AuthRepository {
       password: password,
       data: {'name': name},
     );
+    // With "Confirm email" on, Supabase hides that an email is already
+    // registered: it returns a fake user with no identities and sends no code.
+    final identities = response.user?.identities;
+    if (identities != null && identities.isEmpty) {
+      appLogger.logYellow('AuthRepository: signUp email already registered');
+      throw const AuthException(
+        'User already registered',
+        code: 'user_already_exists',
+      );
+    }
     if (response.session == null) {
-      appLogger.logRed('AuthRepository: signUp gave no session');
+      appLogger.logYellow('AuthRepository: signUp OK, code emailed (no session)');
       throw const EmailConfirmationRequiredException();
     }
     appLogger.logGreen('AuthRepository: signUp OK');
+  }
+
+  /// Checks the emailed sign-up code. On success this signs the user in.
+  Future<void> verifySignUpCode({
+    required String email,
+    required String code,
+  }) async {
+    appLogger.logBlue('AuthRepository: verifySignUpCode($email, code=***)');
+    await _client.auth.verifyOTP(
+      type: OtpType.signup,
+      email: email,
+      token: code,
+    );
+    appLogger.logGreen('AuthRepository: sign-up code verified');
+  }
+
+  /// Emails a fresh sign-up code.
+  Future<void> resendSignUpCode(String email) async {
+    appLogger.logBlue('AuthRepository: resendSignUpCode($email)');
+    await _client.auth.resend(type: OtpType.signup, email: email);
+    appLogger.logGreen('AuthRepository: sign-up code re-sent');
   }
 
   Future<void> signIn({required String email, required String password}) async {

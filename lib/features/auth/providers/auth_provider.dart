@@ -1,12 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/utils/app_logger.dart';
 import '../../../core/utils/app_messenger.dart';
 import '../models/app_user.dart';
 import '../repositories/auth_repository.dart';
 import '../utils/auth_error_messages.dart';
+
+/// What the auth screen should do after a sign-up or sign-in attempt.
+enum AuthStep { done, needsVerification, failed }
 
 class AuthProvider extends ChangeNotifier {
   AuthProvider(this._repository) {
@@ -72,20 +76,52 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> signUp({
+  /// [AuthStep.needsVerification]: a code was emailed, show the verify screen.
+  Future<AuthStep> signUp({
     required String name,
     required String email,
     required String password,
-  }) => _run(
-    'sign up',
-    () => _repository.signUp(name: name, email: email, password: password),
-  );
+  }) async {
+    var step = AuthStep.done;
+    final ok = await _run('sign up', () async {
+      try {
+        await _repository.signUp(name: name, email: email, password: password);
+      } on EmailConfirmationRequiredException {
+        step = AuthStep.needsVerification;
+      }
+    });
+    return ok ? step : AuthStep.failed;
+  }
 
-  Future<bool> signIn({required String email, required String password}) =>
+  /// An unverified account signing in gets a fresh code and the verify screen
+  /// instead of an error.
+  Future<AuthStep> signIn({
+    required String email,
+    required String password,
+  }) async {
+    var step = AuthStep.done;
+    final ok = await _run('sign in', () async {
+      try {
+        await _repository.signIn(email: email, password: password);
+      } on AuthException catch (e) {
+        if (e.code != 'email_not_confirmed') rethrow;
+        appLogger.logYellow('AuthProvider: email not confirmed, re-sending code');
+        await _repository.resendSignUpCode(email);
+        step = AuthStep.needsVerification;
+      }
+    });
+    return ok ? step : AuthStep.failed;
+  }
+
+  /// On success the code signs the user in and the router moves to Home.
+  Future<bool> verifySignUp({required String email, required String code}) =>
       _run(
-        'sign in',
-        () => _repository.signIn(email: email, password: password),
+        'verify email',
+        () => _repository.verifySignUpCode(email: email, code: code),
       );
+
+  Future<bool> resendSignUpCode(String email) =>
+      _run('resend sign-up code', () => _repository.resendSignUpCode(email));
 
   Future<bool> signOut() => _run('sign out', _repository.signOut);
 

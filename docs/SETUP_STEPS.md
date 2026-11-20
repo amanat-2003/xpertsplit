@@ -15,7 +15,7 @@ Run this file only once. Running it again will fail because the tables already e
 Go to **Authentication** -> **Sign In / Providers** (menu names can move slightly between dashboard versions).
 
 1. **Email** provider: make sure it is **enabled**.
-2. **Confirm email**: turn it **OFF** (v1 decision). Sign-up then logs the user in immediately.
+2. **Confirm email**: turn it **ON**. Sign-up then emails an 8-digit code, and the user is signed in only after entering it. The email template must be edited to show the code (see "Email verification at sign-up" below).
 3. **Minimum password length**: set to **8**.
 4. **Anonymous sign-ins**: keep **OFF**. We do not use them.
 5. Do not enable the Phone provider. Phone login is out of scope.
@@ -62,6 +62,23 @@ Gmail SMTP allows about 500 emails/day, which is enough for personal use.
 
 3. Click **Save**. The template must contain `{{ .Token }}`. If it only has the link (`{{ .ConfirmationURL }}`), the user will not get a code.
 
+### Email verification at sign-up
+
+Uses the same custom SMTP as Forgot password (Steps A and B above). For launch, create a **new Gmail account used only by the app** (not your personal one) and use it for the app password, so a Google flag on it cannot hurt your personal account. Buy a domain and move to a proper sender (e.g. Resend) before the public launch.
+
+1. **Authentication** -> **Email Templates** -> **Confirm signup**.
+2. Replace the body so it shows the code, for example:
+
+```html
+<h2>Confirm your email</h2>
+<p>Your code is: <strong>{{ .Token }}</strong></p>
+```
+
+3. Click **Save**. The template must contain `{{ .Token }}`.
+4. **Authentication** -> **Rate Limits**: lower the emails-per-hour limit (e.g. to 10) so a bot cannot burn through Gmail's ~500/day cap.
+
+The app side needs no config: unverified accounts that try to sign in get a fresh code automatically (see `docs/WORK_DONE_TILL_NOW.md`).
+
 ## 3. Supabase: copy the project keys
 
 1. Go to **Project Settings** -> **API** (or **API Keys**).
@@ -93,8 +110,8 @@ For VS Code or Android Studio, add `--dart-define-from-file=env.json` to the run
 
 ## 6. Check that login works
 
-1. Sign up in the app with a name, email and password (8+ characters).
-2. Supabase -> **Authentication** -> **Users**: the new user should be listed.
+1. Sign up in the app with a name, email and password (8+ characters). The app opens the **Verify your email** screen. Enter the 8-digit code from your inbox. You land on Home.
+2. Supabase -> **Authentication** -> **Users**: the new user should be listed, with a confirmed email.
 3. Supabase -> **Table Editor** -> **people**: one row with your name and `is_self = true`.
 4. Sign out, then sign in again. You should land on the Home screen with your name and email.
 5. Close and reopen the app. You should stay signed in.
@@ -106,4 +123,4 @@ For VS Code or Android Studio, add `--dart-define-from-file=env.json` to the run
 
 - Free tier: the project pauses after about a week of inactivity. Resume it from the dashboard.
 - Android release builds need the `INTERNET` permission in `android/app/src/main/AndroidManifest.xml`. The default Flutter template only adds it for debug builds. This will be added in code.
-- Email confirmation is not in v1. To add it later you need a deep link (or an OTP flow) and custom SMTP.
+- Email confirmation is ON (code-based, no deep link) and needs custom SMTP.

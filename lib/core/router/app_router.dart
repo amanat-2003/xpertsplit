@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/auth/providers/auth_provider.dart';
 import '../../features/auth/views/auth_screen.dart';
 import '../../features/auth/views/reset_password_screen.dart';
+import '../../features/auth/views/verify_email_screen.dart';
 import '../../features/activity/views/activity_screen.dart';
 import '../../features/expense_detail/models/expense_detail_args.dart';
 import '../../features/expense_detail/views/expense_detail_screen.dart';
@@ -23,6 +24,7 @@ class AppRoutes {
 
   static const String auth = '/auth';
   static const String resetPassword = '/reset-password';
+  static const String verifyEmail = '/verify-email';
   static const String home = '/home';
   static const String activity = '/activity';
   static const String people = '/people';
@@ -43,7 +45,9 @@ String? _authRedirect(AuthProvider auth, String location) {
   if (auth.isResettingPassword) return null;
 
   final onAuthRoute =
-      location == AppRoutes.auth || location == AppRoutes.resetPassword;
+      location == AppRoutes.auth ||
+      location == AppRoutes.resetPassword ||
+      location == AppRoutes.verifyEmail;
 
   if (!auth.isSignedIn) return onAuthRoute ? null : AppRoutes.auth;
   return onAuthRoute ? AppRoutes.home : null;
@@ -72,6 +76,12 @@ GoRouter createRouter(AuthProvider auth) {
         path: AppRoutes.resetPassword,
         builder: (context, state) =>
             ResetPasswordScreen(initialEmail: state.extra as String? ?? ''),
+      ),
+      // `extra` is the email the sign-up code was sent to.
+      GoRoute(
+        path: AppRoutes.verifyEmail,
+        builder: (context, state) =>
+            VerifyEmailScreen(email: state.extra! as String),
       ),
       // Full screen (no bottom nav). `extra` is the Expense to edit, or null.
       GoRoute(

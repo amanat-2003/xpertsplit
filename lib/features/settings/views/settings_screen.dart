@@ -3,9 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/constants/app_links.dart';
 import '../../../core/providers/theme_mode_provider.dart';
+import '../../../core/utils/open_link.dart';
 import '../../auth/models/app_user.dart';
 import '../../auth/providers/auth_provider.dart';
+import 'widgets/delete_account_sheet.dart';
 import 'widgets/developer_card.dart';
 
 /// Theme choice and account actions.
@@ -75,7 +78,16 @@ class SettingsScreen extends StatelessWidget {
           Text('Developer', style: theme.textTheme.titleMedium),
           const SizedBox(height: 12),
           const DeveloperCard(),
-          const SizedBox(height: 36),
+          const SizedBox(height: 28),
+          Card(
+            child: ListTile(
+              leading: const Icon(LucideIcons.shield),
+              title: const Text('Privacy policy'),
+              trailing: const Icon(LucideIcons.externalLink, size: 18),
+              onTap: () => openLink(AppLinks.privacyPolicy),
+            ),
+          ),
+          const SizedBox(height: 28),
           OutlinedButton.icon(
             onPressed: () {
               HapticFeedback.lightImpact();
@@ -87,6 +99,18 @@ class SettingsScreen extends StatelessWidget {
             ),
             icon: const Icon(LucideIcons.logOut),
             label: const Text('Log out'),
+          ),
+          const SizedBox(height: 36),
+          Text('Danger zone', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () => DeleteAccountSheet.show(context),
+            style: FilledButton.styleFrom(
+              backgroundColor: scheme.errorContainer,
+              foregroundColor: scheme.onErrorContainer,
+            ),
+            icon: const Icon(LucideIcons.trash2),
+            label: const Text('Delete account'),
           ),
         ],
       ),

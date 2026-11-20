@@ -46,3 +46,8 @@ app.*.map.json
 
 # Local Supabase keys (never commit)
 env.json
+
+# Separate repos living inside docs/ (own remotes, pushed independently)
+/docs/site/
+/docs/backups/xpertsplit-backup/
+.DS_Store

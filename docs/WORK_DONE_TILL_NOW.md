@@ -342,35 +342,18 @@ All tested and passed:
 6. Fewer than 8 digits in code → inline validation error.
 7. Forgot password flow still works end-to-end.
 
-## What's left (not started)
+## Launch prep status
 
-**Blocking public release (must do before launch):**
-1. **Delete account** in Settings: password confirmation → Supabase Edge Function. Both stores require an in-app delete option.
-2. **Privacy policy and account-deletion pages** on GitHub Pages. Both stores require public URLs.
-3. **Domain + email provider:** buy a domain (~₹700–1,000/year) and move SMTP from Gmail to Resend free tier (3,000 emails/month). Setup before the public launch only.
+Code done: Delete account (Edge Function in `docs/supabase/functions/delete-account/`, Settings "Danger zone" sheet, password re-check server-side, hard delete via DB cascade), Privacy policy row in Settings and link on sign-up, public pages in `docs/site/`, backup workflow in `docs/backups/`.
+Manual steps (deploy function, GitHub Pages, SMTP, cron-job.org, backup secrets): see `docs/LAUNCH_SETUP.md`.
+Decisions: no domain and no Resend (launch on app-only Gmail SMTP), keep-alive via cron-job.org every 2 days, weekly gpg-encrypted pg_dump kept 8 weeks in a private repo.
 
-**Non-blocking (do before launch, but not store-required):**
-4. **Keep-alive ping:** set up cron-job.org to ping the project every 2 days. Keeps the free tier from pausing after inactivity.
-5. **Weekly backup:** add a GitHub Actions workflow (`pg_dump` to a private repo). Protects data on the free tier (which has no automatic backups).
+## Still optional
 
-**Optional later (v1 scope is complete with Delete + Privacy pages):**
-- Simplify-debts screen (greedy algorithm for fewest payment transfers).
-- Cross-feature import audit (move `PersonMenuButton` to `lib/core/widgets/`).
-
-## Next step
-
-Build the optional Simplify-debts screen (greedy algorithm, "simplified" vs "direct" payment suggestions), or wrap up with a cross-feature import audit (move `PersonMenuButton` from `features/people` to `lib/core/widgets/`). The app is feature-complete for v1.
-
-## What's left (not started)
-
-**Core feature (optional, v1 scope is complete):**
-- Simplify-debts screen (port the greedy algorithm from `PROJECT_CONTEXT.md` section 5 to Dart). Show "simplified" (fewest transfers) and "direct (pairwise)" payment suggestions, like Splitwise.
-
-**Code cleanup (optional):**
-- Cross-feature import audit: move `PersonMenuButton` from `features/people` to `lib/core/widgets/` (currently used on People rows and Person detail app bar).
-
-**Later ideas, explicitly out of v1 scope:**
-- Receipt upload, offline cache, groups/categories, multi-currency — as noted in `PROJECT_CONTEXT.md`, not scoped yet.
+- Simplify-debts screen (greedy algorithm from `PROJECT_CONTEXT.md` section 5).
+- Cross-feature import audit: move `PersonMenuButton` from `features/people` to `lib/core/widgets/`.
+- Check the Android 12+ dark-mode splash on a real device.
+- Later ideas, out of v1 scope: receipt upload, offline cache, groups/categories, multi-currency.
 
 Notes:
 - Android `INTERNET` permission: checked, already present in `android/app/src/main/AndroidManifest.xml` (the release/`main` manifest, not just debug). Nothing to do before release.

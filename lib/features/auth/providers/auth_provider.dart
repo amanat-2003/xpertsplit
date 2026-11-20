@@ -125,6 +125,26 @@ class AuthProvider extends ChangeNotifier {
 
   Future<bool> signOut() => _run('sign out', _repository.signOut);
 
+  /// Returns null on success (local session cleared, router returns to sign-in)
+  /// or the error message. Shown inside the sheet, not as a Snackbar, because
+  /// a Snackbar would sit behind the sheet and keyboard.
+  Future<String?> deleteAccount(String password) async {
+    _isLoading = true;
+    notifyListeners();
+    appLogger.logBlue('AuthProvider: delete account started');
+    try {
+      await _repository.deleteAccount(password);
+      appLogger.logGreen('AuthProvider: delete account succeeded');
+      return null;
+    } catch (e) {
+      appLogger.logRed('AuthProvider: delete account failed: ${e.runtimeType}: $e');
+      return authErrorMessage(e);
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   Future<bool> sendResetCode(String email) {
     _resetCodeVerified = false;
     return _run('send reset code', () => _repository.sendResetCode(email));

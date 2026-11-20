@@ -75,7 +75,7 @@ Uses the same custom SMTP as Forgot password (Steps A and B above). For launch, 
 ```
 
 3. Click **Save**. The template must contain `{{ .Token }}`.
-4. **Authentication** -> **Rate Limits**: lower the emails-per-hour limit (e.g. to 10) so a bot cannot burn through Gmail's ~500/day cap.
+4. **Authentication** -> **Rate Limits**: lower the emails-per-hour limit (to 20) so a bot cannot burn through Gmail's ~500/day cap.
 
 The app side needs no config: unverified accounts that try to sign in get a fresh code automatically (see `docs/WORK_DONE_TILL_NOW.md`).
 

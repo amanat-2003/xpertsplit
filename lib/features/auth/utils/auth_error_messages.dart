@@ -2,10 +2,15 @@ import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../repositories/auth_repository.dart';
+
 /// Turns any error into a short message that is safe to show the user.
 String authErrorMessage(Object error) {
   if (error is SocketException) {
     return 'No internet connection';
+  }
+  if (error is WrongPasswordException) {
+    return 'Wrong password';
   }
   if (error is AuthRetryableFetchException) {
     // No statusCode means the request never reached Supabase (device offline).

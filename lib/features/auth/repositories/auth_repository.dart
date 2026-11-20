@@ -10,6 +10,11 @@ class EmailConfirmationRequiredException implements Exception {
   const EmailConfirmationRequiredException();
 }
 
+/// The password typed to confirm account deletion was wrong.
+class WrongPasswordException implements Exception {
+  const WrongPasswordException();
+}
+
 /// The only class that talks to Supabase Auth and the `people` table.
 class AuthRepository {
   SupabaseClient get _client => Supabase.instance.client;
@@ -89,6 +94,27 @@ class AuthRepository {
     appLogger.logBlue('AuthRepository: signOut');
     await _client.auth.signOut();
     appLogger.logGreen('AuthRepository: signOut OK');
+  }
+
+  /// Calls the `delete-account` Edge Function, which re-checks the password and
+  /// hard-deletes the user and all their data. The session is then cleared locally.
+  Future<void> deleteAccount(String password) async {
+    appLogger.logBlue('AuthRepository: deleteAccount');
+    try {
+      await _client.functions.invoke(
+        'delete-account',
+        body: {'password': password},
+      );
+    } on FunctionException catch (e) {
+      if (e.status == 401 &&
+          (e.details is Map && (e.details as Map)['error'] == 'wrong_password')) {
+        throw const WrongPasswordException();
+      }
+      rethrow;
+    }
+    // The auth user is gone, so the server-side sign-out can fail; ignore that.
+    await _client.auth.signOut(scope: SignOutScope.local);
+    appLogger.logGreen('AuthRepository: deleteAccount OK');
   }
 
   Future<void> sendResetCode(String email) async {

@@ -1,10 +1,13 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/constants/app_links.dart';
 import '../../../core/router/app_router.dart';
 import '../../../core/utils/app_logger.dart';
+import '../../../core/utils/open_link.dart';
 import '../providers/auth_provider.dart';
 import '../utils/auth_validators.dart';
 import 'widgets/auth_header.dart';
@@ -28,9 +31,12 @@ class _AuthScreenState extends State<AuthScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _isSignUp = false;
+  late final _privacyTap = TapGestureRecognizer()
+    ..onTap = () => openLink(AppLinks.privacyPolicy);
 
   @override
   void dispose() {
+    _privacyTap.dispose();
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -138,6 +144,29 @@ class _AuthScreenState extends State<AuthScreen> {
                             label: _isSignUp ? 'Create account' : 'Sign in',
                             onPressed: _submit,
                           ),
+                          if (_isSignUp)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: Text.rich(
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodySmall,
+                                TextSpan(
+                                  text: 'By signing up you agree to the ',
+                                  children: [
+                                    TextSpan(
+                                      text: 'Privacy Policy',
+                                      style: TextStyle(
+                                        decoration: TextDecoration.underline,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.primary,
+                                      ),
+                                      recognizer: _privacyTap,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),

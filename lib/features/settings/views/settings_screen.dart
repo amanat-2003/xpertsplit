@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../../core/providers/theme_mode_provider.dart';
 import '../../auth/models/app_user.dart';
 import '../../auth/providers/auth_provider.dart';
+import 'widgets/developer_card.dart';
 
 /// Theme choice and account actions.
 class SettingsScreen extends StatelessWidget {
@@ -70,6 +71,10 @@ class SettingsScreen extends StatelessWidget {
               },
             ),
           ),
+          const SizedBox(height: 28),
+          Text('Developer', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 12),
+          const DeveloperCard(),
           const SizedBox(height: 36),
           OutlinedButton.icon(
             onPressed: () {

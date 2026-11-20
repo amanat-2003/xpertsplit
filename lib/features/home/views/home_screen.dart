@@ -11,6 +11,7 @@ import '../../balances/views/widgets/balance_summary_card.dart';
 import '../../balances/views/widgets/balances_empty_state.dart';
 import '../../balances/views/widgets/balances_load_error.dart';
 import '../../balances/views/widgets/balances_shimmer.dart';
+import '../../balances/views/widgets/settled_section.dart';
 import '../../expenses/providers/expenses_provider.dart';
 import '../../expenses/views/expense_form_screen.dart';
 import '../../person_detail/models/person_ref.dart';
@@ -77,20 +78,27 @@ class _Body extends StatelessWidget {
               expenses.status == ExpensesStatus.loading) {
             return const BalancesShimmer();
           }
-          return BalancesEmptyState(
-            noExpensesYet: expenses.expenses.isEmpty,
-            onAddExpense: () => openExpenseForm(context),
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              BalancesEmptyState(
+                noExpensesYet: expenses.expenses.isEmpty,
+                onAddExpense: () => openExpenseForm(context),
+              ),
+              _SettledBlock(balances: balances, topGap: 28),
+            ],
           );
         }
-        return _Loaded(summary: summary);
+        return _Loaded(summary: summary, balances: balances);
     }
   }
 }
 
 class _Loaded extends StatelessWidget {
-  const _Loaded({required this.summary});
+  const _Loaded({required this.summary, required this.balances});
 
   final BalanceSummary summary;
+  final BalancesProvider balances;
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +124,30 @@ class _Loaded extends StatelessWidget {
             onTapFriend: (friend) => _openPersonDetail(context, friend),
           ),
         ],
+        _SettledBlock(balances: balances, topGap: 28),
       ],
+    );
+  }
+}
+
+/// The collapsible "Settled up" section; nothing at all when there are none.
+class _SettledBlock extends StatelessWidget {
+  const _SettledBlock({required this.balances, required this.topGap});
+
+  final BalancesProvider balances;
+  final double topGap;
+
+  @override
+  Widget build(BuildContext context) {
+    if (balances.settled.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: EdgeInsets.only(top: topGap),
+      child: SettledSection(
+        friends: balances.settled,
+        expanded: balances.settledExpanded,
+        onToggle: balances.toggleSettledExpanded,
+        onTapFriend: (friend) => _openPersonDetail(context, friend),
+      ),
     );
   }
 }

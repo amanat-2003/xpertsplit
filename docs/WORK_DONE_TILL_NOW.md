@@ -299,6 +299,12 @@ All tested and passed:
 - Text scale 2x: no overflow in header, paid-by card or split rows.
 - Reduce-motion on: Hero is skipped (no animation on Activity tap), plain push works.
 
+## Settled-up friends on Home and Developer card in Settings
+
+- Home: collapsible "Settled up (N)" section below "You owe", hidden by default, open/closed state saved in `shared_preferences` (`home_settled_expanded`). Settled = shared at least one expense or settlement with you and net balance is 0 (never-transacted friends excluded). Sorted by name, rows tap through to Person detail. Shown below the "All settled up" empty state too; absent when there are none.
+- Data: `BalancesRepository.fetchInteractions()` (splits paged by 1000, settlements, people) + pure `settledFriends()` in `balances/models/settled_friends.dart` (unit tested). If this query fails, balances still show (yellow log).
+- Settings: Developer card (`settings/views/widgets/developer_card.dart`) with name, tagline, Chandigarh, GitHub/LinkedIn/Instagram/Portfolio/Feedback-email chips, app version. New deps: `url_launcher`, `package_info_plus`; Android `<queries>` for https and mailto.
+
 ## Next step
 
 Build the optional Simplify-debts screen (greedy algorithm, "simplified" vs "direct" payment suggestions), or wrap up with a cross-feature import audit (move `PersonMenuButton` from `features/people` to `lib/core/widgets/`). The app is feature-complete for v1.

@@ -92,7 +92,7 @@ Files added: `features/people/{models/person.dart, repositories/people_repositor
 
 ## Feature 3: UI/UX Redesign — built and committed
 
-A comprehensive design system overhaul addressing the generic Material 3 template look. Driven by an audit (`docs/UI_UX_AUDIT.md`) that identified 8 major issues: no font, no dark theme, generic teal, hardcoded spacing, mismatched components, no semantic colours, no motion, and accessibility gaps. All decisions were made before implementation.
+A comprehensive design system overhaul addressing the generic Material 3 template look. Driven by a pre-redesign audit that identified 8 major issues: no font, no dark theme, generic teal, hardcoded spacing, mismatched components, no semantic colours, no motion, and accessibility gaps. All decisions were made before implementation. (The audit doc itself was removed after the redesign shipped and its findings were addressed.)
 
 Decisions:
 - **Font:** Plus Jakarta Sans (SIL OFL, bundled as 5 static TTF weights: Regular, Medium, SemiBold, Bold, ExtraBold). One family for everything, premium feel, supports tabular figures (will matter for balance amounts).
@@ -118,7 +118,7 @@ Implementation:
 
 Files modified: `pubspec.yaml` (fonts + shared_preferences), `lib/main.dart`, `lib/app.dart`, `lib/core/router/app_router.dart`, `lib/core/utils/app_messenger.dart`, `lib/features/auth/views/auth_screen.dart`, `lib/features/auth/views/reset_password_screen.dart`, `lib/features/auth/views/widgets/password_field.dart`, `lib/features/auth/views/widgets/submit_button.dart`, `lib/features/home/views/home_screen.dart`, `lib/features/home/views/home_shell.dart`, `lib/features/people/views/people_screen.dart`, `lib/features/people/views/widgets/person_tile.dart`, `lib/features/people/views/widgets/people_list_shimmer.dart`, `lib/features/people/views/widgets/person_sheet.dart`.
 
-Files added: `fonts/` (5 TTF files + OFL.txt), `lib/core/theme/app_colors.dart`, `lib/core/theme/app_text_theme.dart`, `lib/core/providers/theme_mode_provider.dart`, `lib/core/widgets/tap_scale.dart`, `lib/core/widgets/loading_button.dart`, `lib/core/widgets/person_avatar.dart`, `lib/core/widgets/brand_wordmark.dart`, `lib/features/settings/views/settings_screen.dart`, `lib/features/auth/views/widgets/auth_header.dart`, `lib/features/auth/views/widgets/auth_mode_toggle.dart`, `docs/UI_UX_AUDIT.md`.
+Files added: `fonts/` (5 TTF files + OFL.txt), `lib/core/theme/app_colors.dart`, `lib/core/theme/app_text_theme.dart`, `lib/core/providers/theme_mode_provider.dart`, `lib/core/widgets/tap_scale.dart`, `lib/core/widgets/loading_button.dart`, `lib/core/widgets/person_avatar.dart`, `lib/core/widgets/brand_wordmark.dart`, `lib/features/settings/views/settings_screen.dart`, `lib/features/auth/views/widgets/auth_header.dart`, `lib/features/auth/views/widgets/auth_mode_toggle.dart`.
 
 `flutter analyze` is clean. Design verified by visual inspection on a real device in light and dark modes (navy, kesari, and gold colours, Plus Jakarta Sans font, theme toggle working, FAB clickable, auth flows render cleanly, People list and sheet styled correctly). No automated tests (manual testing only, per project approach).
 
@@ -349,7 +349,7 @@ All tested and passed:
 - **Email:** app-only Gmail (`xpertsplit.support@gmail.com`) as SMTP, via an App Password. No domain purchased, no Resend — explicit decision.
 - **Keep-alive:** cron-job.org ping every 2 days (tested, 200).
 - **Backups:** weekly gpg-encrypted `pg_dump`, kept 8 weeks, in the separate private `xpertsplit-backups` repo (reference workflow in `docs/backups/backup.yml`, gitignored). Workflow run and decrypt both tested.
-- Full manual steps and the original checklist are in `docs/LAUNCH_SETUP.md` (all items there now done).
+- Full manual steps for all of the above are in `docs/SETUP_STEPS.md` and `docs/debugging and build guide/BUILD_GUIDE.md`; the original launch-prep checklist (all items now done) has been removed.
 
 v1 is feature-complete and store-ready.
 

@@ -342,17 +342,25 @@ All tested and passed:
 6. Fewer than 8 digits in code → inline validation error.
 7. Forgot password flow still works end-to-end.
 
-## Launch prep status
+## Launch prep — done
 
-Code done: Delete account (Edge Function in `docs/supabase/functions/delete-account/`, Settings "Danger zone" sheet, password re-check server-side, hard delete via DB cascade), Privacy policy row in Settings and link on sign-up, public pages in `docs/site/`, backup workflow in `docs/backups/`.
-Manual steps (deploy function, GitHub Pages, SMTP, cron-job.org, backup secrets): see `docs/LAUNCH_SETUP.md`.
-Decisions: no domain and no Resend (launch on app-only Gmail SMTP), keep-alive via cron-job.org every 2 days, weekly gpg-encrypted pg_dump kept 8 weeks in a private repo.
+- **Delete account:** Edge Function `docs/supabase/functions/delete-account/` (deployed via dashboard paste, not CLI). Identifies the caller from their JWT, re-checks the password server-side, then deletes the user's rows in order (`settlements` → `transactions` → `people`, splits cascade with their transaction) before deleting the auth user. The first version relied on the `auth.users` cascade alone and failed (500: `people` is referenced with `ON DELETE RESTRICT`, checked immediately); fixed by the explicit per-table order above. Settings has a "Danger zone" sheet with password confirmation; wrong-password and other errors show inline (`errorText`), not as a Snackbar, so they stay visible above the keyboard.
+- **Privacy + deletion pages:** live on GitHub Pages from the separate `xpertsplit-site` repo (source copy in `docs/site/`, gitignored here). Settings has a "Privacy policy" row and sign-up has a privacy-policy link; both open `lib/core/constants/app_links.dart`'s URL.
+- **Email:** app-only Gmail (`xpertsplit.support@gmail.com`) as SMTP, via an App Password. No domain purchased, no Resend — explicit decision.
+- **Keep-alive:** cron-job.org ping every 2 days (tested, 200).
+- **Backups:** weekly gpg-encrypted `pg_dump`, kept 8 weeks, in the separate private `xpertsplit-backups` repo (reference workflow in `docs/backups/backup.yml`, gitignored). Workflow run and decrypt both tested.
+- Full manual steps and the original checklist are in `docs/LAUNCH_SETUP.md` (all items there now done).
+
+v1 is feature-complete and store-ready.
+
+## Postponed (not planned now, maybe later)
+
+- Android 12+ dark-mode splash flash: code's in (`values-v31`/`values-night-v31` styles), not visually re-verified on a real API 31+ device.
 
 ## Still optional
 
 - Simplify-debts screen (greedy algorithm from `PROJECT_CONTEXT.md` section 5).
 - Cross-feature import audit: move `PersonMenuButton` from `features/people` to `lib/core/widgets/`.
-- Check the Android 12+ dark-mode splash on a real device.
 - Later ideas, out of v1 scope: receipt upload, offline cache, groups/categories, multi-currency.
 
 Notes:

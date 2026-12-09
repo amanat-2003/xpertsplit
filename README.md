@@ -2,13 +2,16 @@
 
 **A personal expense splitter, Splitwise-style, built with Flutter and Supabase.**
 
-Log what you spend with friends, split it four different ways, and always know who owes whom — without making your friends create an account. Published on the **Google Play Store**.
+Log what you spend with friends, split it four different ways, and always know who owes whom — without making your friends create an account.
+
+**[Get it on Google Play](https://play.google.com/store/apps/details?id=com.anamiapps.xpertsplit)**
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.41-02569B?logo=flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/Dart-3.11-0175C2?logo=dart&logoColor=white)](https://dart.dev)
 [![Supabase](https://img.shields.io/badge/Supabase-Postgres-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com)
 [![Tests](https://img.shields.io/badge/tests-48%20passing-brightgreen)](test/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Get it on Google Play](https://img.shields.io/badge/Google%20Play-published-414141?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.anamiapps.xpertsplit)
 
 ---
 

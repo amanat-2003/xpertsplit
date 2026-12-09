@@ -6,7 +6,7 @@ Read this first in a new chat, along with `docs/PROJECT_CONTEXT.md` and `docs/su
 
 - Database: already set up in Supabase, schema unchanged from `docs/supabase_setup.sql`. No schema changes have been made or are pending.
 - Stack decided: Flutter, Supabase (`supabase_flutter`), **Provider** (not Riverpod), `go_router`, feature-first structure. See `.agents/AI_GUIDELINES.md` for the full coding rules (permissions, isolates, structure, style).
-- Git: a real repo. Auth, the fixes from manual testing, People, and the UI/UX redesign are all committed (`feat: add email/password auth with forgot-password reset flow`, `fix: correct reset-password race, error mapping, and OTP length after live Supabase testing`, `feat: add People feature (list, add, rename, delete) with bottom-nav shell`, then `feat: redesign UI/UX with navy theme, Plus Jakarta Sans typography, and light/dark modes`).
+- Git: a real repo. The app is published on Google Play (see "Release" below). Auth, the fixes from manual testing, People, and the UI/UX redesign are all committed (`feat: add email/password auth with forgot-password reset flow`, `fix: correct reset-password race, error mapping, and OTP length after live Supabase testing`, `feat: add People feature (list, add, rename, delete) with bottom-nav shell`, then `feat: redesign UI/UX with navy theme, Plus Jakarta Sans typography, and light/dark modes`).
 
 ## Feature 1: Authentication — built and manually verified end-to-end
 
@@ -305,7 +305,7 @@ All tested and passed:
 - Data: `BalancesRepository.fetchInteractions()` (splits paged by 1000, settlements, people) + pure `settledFriends()` in `balances/models/settled_friends.dart` (unit tested). If this query fails, balances still show (yellow log).
 - Settings: Developer card (`settings/views/widgets/developer_card.dart`) with name, tagline, Chandigarh, GitHub/LinkedIn/Instagram/Portfolio/Feedback-email chips, app version. New deps: `url_launcher`, `package_info_plus`; Android `<queries>` for https and mailto.
 
-## Email verification at sign-up (store-release prep) — built, awaiting manual test on device
+## Email verification at sign-up (store-release prep) — built and shipped
 
 **Decisions (grilling session for public Play Store / App Store release):**
 - Sign-up emails an 8-digit code (`verifyOTP(type: signup)`), same pattern as Forgot password, no deep link. User is signed in only after entering it.
@@ -333,7 +333,7 @@ All tested and passed:
 4. Set "Rate limit for sending emails" to 20/hour under Authentication → Rate Limits.
 5. Switch SMTP to new app-only Gmail account with its own app password (optional for testing, required before launch).
 
-**Manual test checklist (to do on real device):**
+**Manual test checklist (run before release):**
 1. Sign up → verify screen opens → enter 8-digit code from email → land on Home with "Me" row created.
 2. Wrong code → "Invalid or expired code" Snackbar, stay on screen.
 3. Resend button disabled during 60s countdown, then enabled.
@@ -352,6 +352,15 @@ All tested and passed:
 - Full manual steps for all of the above are in `docs/SETUP_STEPS.md` and `docs/debugging and build guide/BUILD_GUIDE.md`; the original launch-prep checklist (all items now done) has been removed.
 
 v1 is feature-complete and store-ready.
+
+## Release: published to Google Play (v1.0.0)
+
+- **Live on the Play Store** (Android), package `com.anamiapps.xpertsplit`. `pubspec.yaml` is at `1.0.0+3`; every new Play upload needs a higher `+` number.
+- **Signing:** release builds are signed with the upload key via `android/key.properties` + `android/xpertsplit-upload-keystore.jks` (alias `upload`), both git-ignored (commit `build(android): wire real release signing, drop debug-key fallback`). `build.gradle.kts` falls back to the debug key only when `key.properties` is missing (fresh checkout). Back up the keystore and its passphrase: losing them blocks future updates.
+- **Build:** `flutter build appbundle --release --dart-define-from-file=env.json`; upload `build/app/outputs/bundle/release/app-release.aab`.
+- **Store assets:** `play-store-assets/` (512 px app icon, feature graphic).
+- **Next steps if continuing:** iOS release, simplify-debts screen, custom email domain, plus the items under "Still optional".
+- A resume-oriented summary of the whole project is in `docs/RESUME_KNOWLEDGE_SOURCE.md`.
 
 ## Postponed (not planned now, maybe later)
 

@@ -32,6 +32,14 @@ flutter build appbundle --release --dart-define-from-file=env.json
 
 Output: `build/app/outputs/bundle/release/app-release.aab`
 
+### Play Store release steps
+
+1. Bump `version` in `pubspec.yaml`. The number after `+` (versionCode) must be higher than the last upload (currently `1.0.0+3`).
+2. Make sure `android/key.properties` and `android/xpertsplit-upload-keystore.jks` exist locally (git-ignored, never commit). Without them the build silently falls back to the debug key, which Play must not receive.
+3. Build the `.aab` with the command above.
+4. Optional check that it is signed with the upload key: `keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab`.
+5. Play Console -> Production (or a testing track) -> create release -> upload the `.aab`.
+
 ## iOS
 
 ```bash

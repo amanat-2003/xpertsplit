@@ -6,6 +6,8 @@ Give this file to the AI agent at the start of a session (or save it in the repo
 
 ## 1. What we are building
 
+**Status:** v1 is built and published on the Google Play Store (Android). This file describes the design; `docs/WORK_DONE_TILL_NOW.md` says what is actually built.
+
 A personal expense-splitting app, like Splitwise, for Android and iOS.
 
 - I (the owner) log expenses I shared with friends and track who owes whom.
